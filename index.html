@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SECOND BRAIN // TELEMETRY</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0a0f14;
+      --surface-2: #101821;
+      --border: #1a2736;
+      --border-hi: #2b4259;
+      --text: #e6edf3;
+      --muted: #7d8fa3;
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.14);
+      --green: #00e676;
+      --green-dim: rgba(0, 230, 118, 0.14);
+      --amber: #ffab00;
+      --amber-dim: rgba(255, 171, 0, 0.16);
+      --red: #ff3d5a;
+      --red-dim: rgba(255, 61, 90, 0.16);
+      --violet: #b388ff;
+      --violet-dim: rgba(179, 136, 255, 0.15);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 10px;
+      --dock-h: 146px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100dvh;
+      line-height: 1.4;
+      overscroll-behavior-y: none;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* UTILITIES */
+    .hidden { display: none !important; }
+    .flex-1 { flex: 1; }
+    .w-full { width: 100%; }
+    .mt-0 { margin-top: 0; }
+    .mt-xs { margin-top: 4px; }
+    .mt-sm { margin-top: 10px; }
+    .mt-md { margin-top: 14px; }
+    .mb-0 { margin-bottom: 0; }
+    .mb-xs { margin-bottom: 6px; }
+    .mb-sm { margin-bottom: 10px; }
+    .mb-md { margin-bottom: 12px; }
+    .muted-copy { font-size: 0.82rem; color: var(--muted); }
+    .mono-meta-list {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* TOP TELEMETRY BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .dot.offline {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    .top-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--text);
+      letter-spacing: 0.04em;
+    }
+
+    .pill.warn {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    .pill.ok {
+      border-color: rgba(0, 230, 118, 0.45);
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .pill.cyan {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .pill.violet {
+      border-color: rgba(179, 136, 255, 0.55);
+      color: var(--violet);
+      background: var(--violet-dim);
+    }
+
+    /* MAIN CONTAINER */
+    .app-main {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px 12px calc(var(--dock-h) + env(safe-area-inset-bottom) + 28px);
+    }
+
+    .view-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .view-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .view-title {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .view-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--text);
+      text-transform: uppercase;
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .btn-sm.cyan {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .btn-sm.green {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .btn-sm.amber {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    .btn-sm.red {
+      border-color: var(--red);
+      color: var(--red);
+      background: var(--red-dim);
+    }
+
+    .btn-sm.violet {
+      border-color: var(--violet);
+      color: var(--violet);
+      background: var(--violet-dim);
+    }
+
+    .btn-sm:active { transform: scale(0.97); }
+
+    /* HORIZONTAL CHIP SCROLLER */
+    .chip-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+    }
+
+    .chip.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .chip.violet.active {
+      border-color: var(--violet);
+      color: var(--violet);
+      background: var(--violet-dim);
+    }
+
+    .chip.shop.active {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .chip .count {
+      font-size: 0.66rem;
+      opacity: 0.85;
+    }
+
+    /* TASK CARDS + SWIPE */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-wrap {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .swipe-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      transition: background-color 0.14s ease;
+    }
+
+    .swipe-bg .left-hint { color: var(--green); opacity: 0.75; }
+    .swipe-bg .right-hint { color: var(--red); opacity: 0.75; }
+
+    .task-wrap.armed-right .swipe-bg { background: var(--green-dim); }
+    .task-wrap.armed-right .left-hint { opacity: 1; }
+    .task-wrap.armed-left .swipe-bg { background: var(--red-dim); }
+    .task-wrap.armed-left .right-hint { opacity: 1; }
+
+    .task-card {
+      position: relative;
+      z-index: 2;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      touch-action: pan-y;
+      transition: transform 0.18s ease, border-color 0.15s ease;
+      will-change: transform;
+    }
+
+    .task-card.prio-high {
+      border-left: 3px solid var(--amber);
+    }
+
+    .task-card.completed {
+      opacity: 0.58;
+      background: #06090d;
+    }
+
+    .link-pick-btn {
+      width: 100%;
+      align-items: center;
+    }
+
+    .check-btn {
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border-hi);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      color: #000;
+      font-weight: 900;
+      font-size: 0.8rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .check-btn.done {
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .task-text {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .task-card.completed .task-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .tag.master {
+      color: var(--cyan);
+      border-color: rgba(0, 229, 255, 0.35);
+      background: var(--cyan-dim);
+    }
+
+    .tag.prio {
+      color: var(--amber);
+      border-color: rgba(255, 171, 0, 0.4);
+      background: var(--amber-dim);
+    }
+
+    .tag.due {
+      color: var(--text);
+      border-color: var(--border-hi);
+    }
+
+    /* COLLAPSIBLE COMPLETED DRAWER */
+    .drawer-toggle {
+      margin-top: 14px;
+      margin-bottom: 8px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px dashed var(--border-hi);
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* EMPTY STATE */
+    .empty-box {
+      border: 1px dashed var(--border-hi);
+      border-radius: var(--radius);
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    /* PANELS & CATEGORIES */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+
+    .panel-alert {
+      width: 100%;
+      text-align: left;
+      border-color: var(--amber);
+    }
+
+    .panel-violet {
+      border-color: rgba(179, 136, 255, 0.45);
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title.amber {
+      color: var(--amber);
+      margin-bottom: 3px;
+    }
+
+    .panel-title.violet {
+      color: var(--violet);
+    }
+
+    .cat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .cat-name-btn {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-height: 36px;
+    }
+
+    .sub-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .sub-pill {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+    }
+
+    .sub-pill.shop {
+      border-color: rgba(0, 230, 118, 0.45);
+    }
+
+    /* GEMINI AI + TIME BLOCKS UI */
+    .staged-card {
+      background: #060a0f;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .staged-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .staged-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .staged-select {
+      flex: 1;
+      min-width: 140px;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+
+    .time-block-card {
+      background: #060a0f;
+      border: 1px solid var(--border-hi);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .time-block-card.excluded {
+      opacity: 0.48;
+      border-left-color: var(--border);
+    }
+
+    .time-range-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .time-input {
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--cyan);
+      min-height: 32px;
+    }
+
+    .time-sep {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .ai-msg {
+      background: #060a0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .ai-msg.q {
+      border-left: 3px solid var(--cyan);
+    }
+
+    .ai-msg.a {
+      border-left: 3px solid var(--violet);
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+    }
+
+    .ai-msg-role {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.06em;
+    }
+
+    .plan-step-list {
+      list-style: decimal;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+
+    .ai-subbox {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #060a0f;
+      border: 1px solid rgba(179, 136, 255, 0.5);
+    }
+
+    /* INPUTS */
+    .field {
+      width: 100%;
+      background: #04070a;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .field:focus {
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    .field-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .form-label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+      margin-top: 10px;
+    }
+
+    .form-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      margin-bottom: 5px;
+    }
+
+    /* BOTTOM DOCK (THUMB ZONE) */
+    .bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-hi);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .dock-inner {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .capture-strip {
+      padding: 8px 10px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .capture-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .capture-meta::-webkit-scrollbar { display: none; }
+
+    .cap-chip {
+      flex: 0 0 auto;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .cap-chip.on {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .cap-chip.prio-on {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    .capture-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .capture-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.96rem;
+      min-height: 46px;
+    }
+
+    .capture-input:focus {
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    .capture-btn {
+      width: 48px;
+      height: 46px;
+      min-width: 48px;
+      border-radius: 10px;
+      background: var(--cyan);
+      color: #000;
+      font-size: 1.4rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .capture-btn:active { transform: scale(0.95); }
+
+    .nav-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .nav-btn {
+      min-height: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-top: 2px solid transparent;
+    }
+
+    .nav-btn.active {
+      color: var(--cyan);
+      border-top-color: var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.08), transparent);
+    }
+
+    .nav-btn.ai-tab.active {
+      color: var(--violet);
+      border-top-color: var(--violet);
+      background: linear-gradient(180deg, rgba(179, 136, 255, 0.12), transparent);
+    }
+
+    .nav-icon {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    /* BOTTOM SHEET MODAL */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top: 2px solid var(--cyan);
+      border-radius: 16px 16px 0 0;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .sheet-title {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .link-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .link-toggle {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hi);
+      background: #060a0f;
+      color: var(--muted);
+      min-height: 34px;
+    }
+
+    .link-toggle.linked {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .sheet-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-block {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 12px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-2);
+    }
+
+    .btn-block.primary {
+      background: var(--cyan);
+      color: #000;
+      border-color: var(--cyan);
+    }
+
+    .btn-block.green {
+      background: var(--green);
+      color: #000;
+      border-color: var(--green);
+    }
+
+    .btn-block.violet {
+      background: var(--violet);
+      color: #000;
+      border-color: var(--violet);
+    }
+
+    .btn-block.danger {
+      color: var(--red);
+      border-color: var(--red);
+      background: var(--red-dim);
+    }
+
+    .btn-block.warn {
+      color: var(--amber);
+      border-color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    /* UNDO TOAST */
+    .toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      bottom: calc(var(--dock-h) + env(safe-area-inset-bottom) + 12px);
+      z-index: 80;
+      width: calc(100% - 24px);
+      max-width: 536px;
+      background: #121c27;
+      border: 1px solid var(--cyan);
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85);
+    }
+
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-msg {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text);
+    }
+
+    .toast-undo {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--cyan);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--cyan);
+      background: var(--cyan-dim);
+      flex-shrink: 0;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-box {
+      background: #05080c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: var(--mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .stat-lbl {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .code-box {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      background: #04070a;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 9px 10px;
+      word-break: break-all;
+      color: var(--cyan);
+      margin: 8px 0;
+    }
+
+    @media (hover: hover) {
+      .task-card:hover { border-color: var(--border-hi); }
+      .chip:hover { border-color: var(--cyan); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">SECOND BRAIN // v1.3</div>
+      <div class="brand-sub">
+        <span class="dot" id="net-dot"></span>
+        <span id="net-label">NET: LIVE</span>
+        <span>•</span>
+        <span id="active-counter">0 OPEN</span>
+      </div>
+    </div>
+    <div class="top-badges">
+      <button class="pill cyan" id="update-pill" type="button" hidden>UPDATE</button>
+      <button class="pill violet" id="ai-pill" type="button" title="Gemini status">✦ AI</button>
+      <button class="pill ok" id="backup-pill" type="button" title="Backup status">BKP: OK</button>
+    </div>
+  </header>
+
+  <main class="app-main" id="app-main"></main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-msg" id="toast-msg"></span>
+    <button class="toast-undo" id="toast-undo" type="button">UNDO</button>
+  </div>
+
+  <div class="backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="sheet" id="modal-sheet"></div>
+  </div>
+
+  <footer class="bottom-dock">
+    <div class="dock-inner">
+      <div class="capture-strip">
+        <div class="capture-meta" id="capture-meta"></div>
+        <form class="capture-row" id="capture-form">
+          <input
+            type="text"
+            id="capture-input"
+            class="capture-input"
+            placeholder="Capture task or item..."
+            aria-label="Quick capture task or item"
+            autocomplete="off"
+            enterkeyhint="done"
+          />
+          <button class="capture-btn" type="submit" aria-label="Add item">+</button>
+        </form>
+      </div>
+      <nav class="nav-bar" aria-label="Primary navigation">
+        <button class="nav-btn active" data-tab="master" type="button">
+          <span class="nav-icon">◈</span><span>MASTER</span>
+        </button>
+        <button class="nav-btn" data-tab="lists" type="button">
+          <span class="nav-icon">▤</span><span>LISTS</span>
+        </button>
+        <button class="nav-btn ai-tab" data-tab="ai" type="button">
+          <span class="nav-icon">✦</span><span>GEMINI</span>
+        </button>
+        <button class="nav-btn" data-tab="search" type="button">
+          <span class="nav-icon">⌕</span><span>SEARCH</span>
+        </button>
+        <button class="nav-btn" data-tab="sys" type="button">
+          <span class="nav-icon">⚙</span><span>SYS</span>
+        </button>
+      </nav>
+    </div>
+  </footer>
+
+  <input type="file" id="import-file-input" accept="application/json,.json" hidden />
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. CONFIG & DATE/TIME UTILITIES
+    ========================================================================= */
+    const CONFIG = {
+      STORAGE_KEY: 'sb_telemetry_state_v1',
+      ROLLBACK_KEY: 'sb_telemetry_rollback_v1',
+      GEMINI_CFG_KEY: 'sb_gemini_cfg_v1',
+      SCHEMA_VERSION: 1,
+      BACKUP_STALE_DAYS: 7,
+      BACKUP_STALE_EDITS: 25,
+      SWIPE_THRESHOLD: 72,
+      SWIPE_EDGE_GUARD: 24,
+      GEMINI_TIMEOUT_MS: 30000,
+      GEMINI_MODELS: [
+        { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Default • Fast • Free Tier)' },
+        { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Fastest • Low Cost)' },
+        { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Balanced)' },
+        { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Complex • Paid)' },
+        { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Deep Reasoning • Paid)' }
+      ]
+    };
+
+    const uid = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const nowIso = () => new Date().toISOString();
+    const clone = (obj) => JSON.parse(JSON.stringify(obj));
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    // Local YYYY-MM-DD (avoids UTC evening rollover)
+    const todayIso = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    };
+
+    const getUserTimeZone = () => {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago';
+      } catch {
+        return 'America/Chicago';
+      }
+    };
+
+    const defaultPlanStartTime = () => {
+      const d = new Date();
+      const h = d.getHours();
+      if (h < 6 || h >= 21) return '09:00';
+      const rounded = Math.ceil((h * 60 + d.getMinutes() + 10) / 30) * 30;
+      const clamped = Math.min(21 * 60, rounded);
+      return `${pad2(Math.floor(clamped / 60))}:${pad2(clamped % 60)}`;
+    };
+
+    function normalizeTime(str) {
+      if (typeof str !== 'string') return null;
+      const m = str.trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+      return `${pad2(hh)}:${pad2(mm)}`;
+    }
+
+    function timeToMinutes(t) {
+      const [hh, mm] = t.split(':').map(Number);
+      return hh * 60 + mm;
+    }
+
+    function addMinutesToTime(timeStr, delta) {
+      const total = Math.max(0, Math.min(23 * 60 + 55, timeToMinutes(timeStr) + delta));
+      return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
+    }
+
+    /* =========================================================================
+       2. STORE & GEMINI CONFIG (ISOLATED FROM TASK BACKUPS)
+    ========================================================================= */
+    function createDefaultState() {
+      const t1 = uid('t');
+      const t2 = uid('t');
+      return {
+        schemaVersion: CONFIG.SCHEMA_VERSION,
+        lastBackupAt: null,
+        editsSinceBackup: 0,
+        tasksById: {
+          [t1]: {
+            id: t1,
+            text: 'Swipe right to complete, left to unlink/delete',
+            completed: false,
+            notes: 'Tap any task to edit shortcuts or run ✦ Gemini Break Down.',
+            priority: 'std',
+            dueDate: '',
+            tags: ['guide'],
+            inMaster: true,
+            createdAt: nowIso(),
+            updatedAt: nowIso(),
+            completedAt: null
+          },
+          [t2]: {
+            id: t2,
+            text: 'Restock essentials (example rolling item)',
+            completed: false,
+            notes: 'Shopping-mode lists support 1-tap Restock All and safe Clear Checked.',
+            priority: 'std',
+            dueDate: '',
+            tags: [],
+            inMaster: false,
+            createdAt: nowIso(),
+            updatedAt: nowIso(),
+            completedAt: null
+          }
+        },
+        categories: [
+          {
+            id: uid('cat'),
+            name: 'Work',
+            mode: 'tasks',
+            taskIds: [],
+            subcategories: [
+              { id: uid('sub'), name: 'Projects', mode: 'tasks', taskIds: [] },
+              { id: uid('sub'), name: 'Admin', mode: 'tasks', taskIds: [] }
+            ]
+          },
+          {
+            id: uid('cat'),
+            name: 'Home',
+            mode: 'tasks',
+            taskIds: [t1],
+            subcategories: [
+              { id: uid('sub'), name: 'Maintenance', mode: 'tasks', taskIds: [] },
+              { id: uid('sub'), name: 'Shopping', mode: 'shopping', taskIds: [t2] }
+            ]
+          },
+          {
+            id: uid('cat'),
+            name: 'Personal',
+            mode: 'tasks',
+            taskIds: [],
+            subcategories: [
+              { id: uid('sub'), name: 'Pets', mode: 'tasks', taskIds: [] },
+              { id: uid('sub'), name: 'Auto', mode: 'tasks', taskIds: [] }
+            ]
+          }
+        ]
+      };
+    }
+
+    function migrateAndSanitize(raw) {
+      if (!raw || typeof raw !== 'object') return createDefaultState();
+      const clean = {
+        schemaVersion: CONFIG.SCHEMA_VERSION,
+        lastBackupAt: typeof raw.lastBackupAt === 'string' ? raw.lastBackupAt : null,
+        editsSinceBackup: Number.isFinite(raw.editsSinceBackup) ? raw.editsSinceBackup : 0,
+        tasksById: {},
+        categories: []
+      };
+
+      if (raw.tasksById && typeof raw.tasksById === 'object') {
+        for (const [id, t] of Object.entries(raw.tasksById)) {
+          if (!t || typeof t !== 'object' || typeof t.text !== 'string') continue;
+          const tid = typeof t.id === 'string' && t.id ? t.id : id;
+          clean.tasksById[tid] = {
+            id: tid,
+            text: t.text.trim() || 'Untitled task',
+            completed: Boolean(t.completed),
+            notes: typeof t.notes === 'string' ? t.notes : '',
+            priority: t.priority === 'high' ? 'high' : 'std',
+            dueDate: typeof t.dueDate === 'string' ? t.dueDate : '',
+            tags: Array.isArray(t.tags) ? t.tags.map(String).filter(Boolean) : [],
+            inMaster: Boolean(t.inMaster),
+            createdAt: typeof t.createdAt === 'string' ? t.createdAt : nowIso(),
+            updatedAt: typeof t.updatedAt === 'string' ? t.updatedAt : nowIso(),
+            completedAt: typeof t.completedAt === 'string' ? t.completedAt : null
+          };
+        }
+      }
+
+      const validIds = (arr) => {
+        if (!Array.isArray(arr)) return [];
+        const seen = new Set();
+        return arr.filter((id) => typeof id === 'string' && clean.tasksById[id] && !seen.has(id) && seen.add(id));
+      };
+
+      if (Array.isArray(raw.categories)) {
+        clean.categories = raw.categories
+          .filter((c) => c && typeof c === 'object' && typeof c.name === 'string')
+          .map((c) => ({
+            id: typeof c.id === 'string' && c.id ? c.id : uid('cat'),
+            name: c.name.trim() || 'Category',
+            mode: c.mode === 'shopping' ? 'shopping' : 'tasks',
+            taskIds: validIds(c.taskIds),
+            subcategories: Array.isArray(c.subcategories)
+              ? c.subcategories
+                  .filter((s) => s && typeof s === 'object' && typeof s.name === 'string')
+                  .map((s) => ({
+                    id: typeof s.id === 'string' && s.id ? s.id : uid('sub'),
+                    name: s.name.trim() || 'Subcategory',
+                    mode: s.mode === 'shopping' ? 'shopping' : 'tasks',
+                    taskIds: validIds(s.taskIds)
+                  }))
+              : []
+          }));
+      }
+
+      return clean;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        return migrateAndSanitize(JSON.parse(raw));
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function loadGeminiCfg() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CONFIG.GEMINI_CFG_KEY) || '{}');
+        return {
+          apiKey: typeof raw.apiKey === 'string' ? raw.apiKey : '',
+          model: typeof raw.model === 'string' && raw.model ? raw.model : 'gemini-4-hydrogen',
+          customModel: typeof raw.customModel === 'string' ? raw.customModel : '',
+          proxyUrl: typeof raw.proxyUrl === 'string' ? raw.proxyUrl : ''
+        };
+      } catch {
+        return { apiKey: '', model: 'gemini-4-hydrogen', customModel: '', proxyUrl: '' };
+      }
+    }
+
+    let state = loadState();
+    let geminiCfg = loadGeminiCfg();
+
+    function saveGeminiCfg() {
+      try {
+        localStorage.setItem(CONFIG.GEMINI_CFG_KEY, JSON.stringify(geminiCfg));
+      } catch {
+        showToast('Could not save Gemini config to localStorage', false);
+      }
+      render();
+    }
+
+    function getEffectiveModel() {
+      return geminiCfg.customModel.trim() || geminiCfg.model || 'gemini-4-hydrogen';
+    }
+
+    function isGeminiConfigured() {
+      return Boolean(geminiCfg.apiKey.trim() || geminiCfg.proxyUrl.trim());
+    }
+
+    const ui = {
+      tab: 'master',
+      activeCatId: null,
+      activeSubId: null,
+      masterFilter: 'all',
+      searchQuery: '',
+      searchOnlyUnlinked: false,
+      showCompleted: false,
+      captureLinkMaster: true,
+      captureHighPrio: false,
+      storagePersisted: null,
+      swStatus: 'CHECKING...',
+      swWaiting: null,
+      userRequestedUpdate: false,
+      nfcTarget: 'master',
+      nfcQuickAdd: true,
+      lastRenderKey: '',
+      // Gemini & Daily Calendar Plan runtime UI state
+      aiMode: 'dump', // dump | triage | ask
+      aiBusy: false,
+      aiError: '',
+      aiTestStatus: '',
+      aiDumpText: '',
+      aiStagedItems: [],
+      planDate: todayIso(),
+      planStart: defaultPlanStartTime(),
+      planAddReminder: true,
+      aiPlan: null,
+      aiAskText: '',
+      aiChat: [],
+      showApiKey: false
+    };
+
+    let undoSnapshot = null;
+    let toastTimer = null;
+    let activeAiAbort = null;
+
+    function persist(countEdit = true) {
+      if (countEdit) state.editsSinceBackup = (state.editsSinceBackup || 0) + 1;
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showToast('Storage quota warning — export JSON backup', false);
+      }
+      render();
+    }
+
+    function commitChange(mutator, toastMsg = null, allowUndo = false) {
+      const prev = allowUndo ? clone(state) : null;
+      mutator();
+      persist(true);
+      if (toastMsg) {
+        undoSnapshot = allowUndo ? prev : null;
+        showToast(toastMsg, allowUndo);
+      }
+    }
+
+    /* =========================================================================
+       3. SELECTORS & DOMAIN QUERIES
+    ========================================================================= */
+    function getCategory(catId) {
+      return state.categories.find((c) => c.id === catId) || null;
+    }
+
+    function getSubcategory(cat, subId) {
+      return cat ? cat.subcategories.find((s) => s.id === subId) || null : null;
+    }
+
+    function getAllListOptions() {
+      const list = [{ id: 'master', label: 'Master Only', mode: 'tasks', container: null }];
+      for (const cat of state.categories) {
+        list.push({ id: `cat:${cat.id}`, label: cat.name, mode: cat.mode, container: cat });
+        for (const sub of cat.subcategories) {
+          list.push({
+            id: `sub:${cat.id}:${sub.id}`,
+            label: `${cat.name} / ${sub.name}`,
+            mode: sub.mode,
+            container: sub
+          });
+        }
+      }
+      return list;
+    }
+
+    function resolveListContainerById(listId) {
+      if (!listId || listId === 'master') return null;
+      const parts = listId.split(':');
+      if (parts[0] === 'cat' && parts[1]) return getCategory(parts[1]);
+      if (parts[0] === 'sub' && parts[1] && parts[2]) {
+        return getSubcategory(getCategory(parts[1]), parts[2]);
+      }
+      return null;
+    }
+
+    function getActiveListContainer() {
+      if (ui.tab !== 'lists' || !ui.activeCatId || ui.activeCatId === 'unlinked') return null;
+      const cat = getCategory(ui.activeCatId);
+      if (!cat) return null;
+      if (ui.activeSubId) {
+        const sub = getSubcategory(cat, ui.activeSubId);
+        return sub ? { type: 'sub', cat, sub, container: sub, label: `${cat.name} / ${sub.name}` } : null;
+      }
+      return { type: 'cat', cat, sub: null, container: cat, label: cat.name };
+    }
+
+    function getTaskLocations(taskId) {
+      const locs = [];
+      for (const cat of state.categories) {
+        if (cat.taskIds.includes(taskId)) locs.push({ label: cat.name, catId: cat.id, subId: null });
+        for (const sub of cat.subcategories) {
+          if (sub.taskIds.includes(taskId)) {
+            locs.push({ label: `${cat.name}/${sub.name}`, catId: cat.id, subId: sub.id });
+          }
+        }
+      }
+      return locs;
+    }
+
+    function getShoppingTaskIdSet() {
+      const ids = new Set();
+      for (const cat of state.categories) {
+        if (cat.mode === 'shopping') cat.taskIds.forEach((id) => ids.add(id));
+        for (const sub of cat.subcategories) {
+          if (sub.mode === 'shopping') sub.taskIds.forEach((id) => ids.add(id));
+        }
+      }
+      return ids;
+    }
+
+    function isTaskReferencedAnywhere(taskId) {
+      const t = state.tasksById[taskId];
+      if (!t) return false;
+      if (t.inMaster) return true;
+      for (const cat of state.categories) {
+        if (cat.taskIds.includes(taskId)) return true;
+        if (cat.subcategories.some((s) => s.taskIds.includes(taskId))) return true;
+      }
+      return false;
+    }
+
+    function getUnlinkedTaskIds() {
+      const linked = new Set();
+      for (const cat of state.categories) {
+        cat.taskIds.forEach((id) => linked.add(id));
+        for (const sub of cat.subcategories) {
+          sub.taskIds.forEach((id) => linked.add(id));
+        }
+      }
+      return Object.values(state.tasksById)
+        .filter((t) => !t.inMaster && !linked.has(t.id))
+        .map((t) => t.id);
+    }
+
+    function isBackupStale() {
+      const totalTasks = Object.keys(state.tasksById).length;
+      if (totalTasks === 0) return false;
+      if (state.editsSinceBackup >= CONFIG.BACKUP_STALE_EDITS) return true;
+      if (!state.lastBackupAt) return state.editsSinceBackup >= 5;
+      const days = (Date.now() - new Date(state.lastBackupAt).getTime()) / 86400000;
+      return days >= CONFIG.BACKUP_STALE_DAYS;
+    }
+
+    /* =========================================================================
+       4. RFC 5545 (.ICS) & GOOGLE CALENDAR EXPORT ENGINE
+    ========================================================================= */
+    function escapeIcsText(str) {
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\r\n|\r|\n/g, '\\n')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,');
+    }
+
+    // RFC 5545 Section 3.1: fold lines at <= 75 UTF-8 octets
+    function foldIcsLine(line) {
+      const encoder = new TextEncoder();
+      const out = [];
+      let current = '';
+      let bytes = 0;
+      for (const ch of line) {
+        const chBytes = encoder.encode(ch).length;
+        if (bytes + chBytes > 75 && current) {
+          out.push(current);
+          current = ` ${ch}`;
+          bytes = 1 + chBytes;
+        } else {
+          current += ch;
+          bytes += chBytes;
+        }
+      }
+      if (current) out.push(current);
+      return out.join('\r\n');
+    }
+
+    function formatDateToUtcIcs(dt) {
+      return (
+        `${dt.getUTCFullYear()}${pad2(dt.getUTCMonth() + 1)}${pad2(dt.getUTCDate())}` +
+        `T${pad2(dt.getUTCHours())}${pad2(dt.getUTCMinutes())}${pad2(dt.getUTCSeconds())}Z`
+      );
+    }
+
+    function getBlockDateRange(block) {
+      const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(block.date || '') ? block.date : todayIso();
+      const startStr = normalizeTime(block.start) || '09:00';
+      const endStr = normalizeTime(block.end) || addMinutesToTime(startStr, 30);
+
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const [sh, sm] = startStr.split(':').map(Number);
+      const [eh, em] = endStr.split(':').map(Number);
+
+      const startDt = new Date(y, m - 1, d, sh, sm, 0);
+      let endDt = new Date(y, m - 1, d, eh, em, 0);
+      if (endDt <= startDt) {
+        endDt = new Date(startDt.getTime() + 30 * 60000);
+      }
+      return {
+        dateStr,
+        startUtc: formatDateToUtcIcs(startDt),
+        endUtc: formatDateToUtcIcs(endDt)
+      };
+    }
+
+    function buildGoogleCalendarUrl(block) {
+      const { startUtc, endUtc } = getBlockDateRange(block);
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: block.title || 'Second Brain Block',
+        dates: `${startUtc}/${endUtc}`,
+        details: block.notes ? `${block.notes}\n\n— Planned via Second Brain` : 'Planned via Second Brain'
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function buildIcsCalendar(blocks, includeReminder = true) {
+      const dtStamp = formatDateToUtcIcs(new Date());
+      const tz = getUserTimeZone();
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Second Brain Telemetry//Daily Battle Plan//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        `X-WR-CALNAME:${escapeIcsText('Second Brain Daily Plan')}`,
+        `X-WR-TIMEZONE:${escapeIcsText(tz)}`
+      ];
+
+      blocks.forEach((blk) => {
+        const { startUtc, endUtc } = getBlockDateRange(blk);
+        const desc = blk.notes
+          ? `${blk.notes}\n\nPlanned via Second Brain`
+          : 'Planned via Second Brain';
+
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:${blk.id}@secondbrain.local`,
+          `DTSTAMP:${dtStamp}`,
+          `DTSTART:${startUtc}`,
+          `DTEND:${endUtc}`,
+          `SUMMARY:${escapeIcsText(blk.title || 'Focus Block')}`,
+          `DESCRIPTION:${escapeIcsText(desc)}`,
+          'STATUS:CONFIRMED'
+        );
+
+        if (includeReminder) {
+          lines.push(
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            `DESCRIPTION:${escapeIcsText(blk.title || 'Upcoming Focus Block')}`,
+            'TRIGGER:-PT10M',
+            'END:VALARM'
+          );
+        }
+
+        lines.push('END:VEVENT');
+      });
+
+      lines.push('END:VCALENDAR');
+      return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+    }
+
+    async function exportPlanToIcs(useShareSheet = false) {
+      if (!ui.aiPlan || !ui.aiPlan.timeBlocks.length) return;
+      const chosen = ui.aiPlan.timeBlocks.filter((b) => b.selected && b.title.trim());
+      if (!chosen.length) {
+        showToast('Select at least 1 time block to export', false);
+        return;
+      }
+
+      const planDate = ui.aiPlan.planDate || todayIso();
+      const filename = `second-brain-plan-${planDate}.ics`;
+      const icsText = buildIcsCalendar(chosen, ui.planAddReminder);
+      const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+      const file = new File([blob], filename, { type: 'text/calendar' });
+
+      if (useShareSheet && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `Daily Plan (${planDate})`,
+            text: `${chosen.length} time block${chosen.length === 1 ? '' : 's'} for Google Calendar`
+          });
+          showToast(`Shared ${filename}`, false);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${filename} (${chosen.length} block${chosen.length === 1 ? '' : 's'}) — tap Open to import`, false);
+    }
+
+    /* =========================================================================
+       5. GEMINI REST API CLIENT
+    ========================================================================= */
+    function stripCodeFences(str) {
+      return str.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    }
+
+    async function callGemini({ systemInstruction, userText, expectJson = false, temperature = 0.25 }) {
+      if (!navigator.onLine) {
+        throw new Error('Device is offline. Gemini requires an active internet connection.');
+      }
+      if (!isGeminiConfigured()) {
+        throw new Error('Gemini not configured. Add an AI Studio auth key or proxy URL in SYS.');
+      }
+
+      const model = getEffectiveModel();
+      const proxy = geminiCfg.proxyUrl.trim();
+      const key = geminiCfg.apiKey.trim();
+
+      let endpoint;
+      const headers = { 'Content-Type': 'application/json' };
+
+      if (proxy) {
+        endpoint = proxy.includes('{model}')
+          ? proxy.replaceAll('{model}', encodeURIComponent(model))
+          : proxy;
+        headers['x-gemini-model'] = model;
+        if (key) headers['x-goog-api-key'] = key;
+      } else {
+        endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        headers['x-goog-api-key'] = key;
+      }
+
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        generationConfig: { temperature }
+      };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+      if (expectJson) {
+        body.generationConfig.responseMimeType = 'application/json';
+      }
+
+      activeAiAbort?.abort();
+      const controller = new AbortController();
+      activeAiAbort = controller;
+      const timeoutId = setTimeout(() => controller.abort(), CONFIG.GEMINI_TIMEOUT_MS);
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+
+        const rawText = await res.text();
+        let data = null;
+        try { data = JSON.parse(rawText); } catch { /* non-JSON error body */ }
+
+        if (!res.ok) {
+          const msg = data?.error?.message || rawText.slice(0, 180) || `HTTP ${res.status}`;
+          throw new Error(`Gemini API ${res.status}: ${msg}`);
+        }
+
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const outText = parts.map((p) => p.text || '').join('').trim();
+        if (!outText) {
+          const reason = data?.candidates?.[0]?.finishReason || 'EMPTY_RESPONSE';
+          throw new Error(`Gemini returned no text (${reason}).`);
+        }
+
+        if (expectJson) {
+          try {
+            return JSON.parse(stripCodeFences(outText));
+          } catch {
+            throw new Error('Gemini returned malformed JSON. Try again or switch model.');
+          }
+        }
+        return outText;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Request cancelled or timed out (30s).');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+        if (activeAiAbort === controller) activeAiAbort = null;
+      }
+    }
+
+    function cancelActiveGemini() {
+      if (activeAiAbort) {
+        activeAiAbort.abort();
+        activeAiAbort = null;
+        ui.aiBusy = false;
+        ui.aiError = 'Request cancelled.';
+        updateAiDynamicArea();
+      }
+    }
+
+    function buildCompactBrainContext() {
+      const openTasks = Object.values(state.tasksById)
+        .filter((t) => !t.completed)
+        .slice(0, 120)
+        .map((t) => ({
+          id: t.id,
+          text: t.text,
+          priority: t.priority,
+          dueDate: t.dueDate || undefined,
+          inMaster: t.inMaster,
+          lists: getTaskLocations(t.id).map((l) => l.label),
+          tags: t.tags.length ? t.tags : undefined,
+          notes: t.notes ? t.notes.slice(0, 140) : undefined
+        }));
+
+      return JSON.stringify({
+        today: todayIso(),
+        timeZone: getUserTimeZone(),
+        openCount: openTasks.length,
+        lists: getAllListOptions().map((o) => ({ id: o.id, label: o.label, mode: o.mode })),
+        openTasks
+      });
+    }
+
+    async function runBrainDump() {
+      const raw = ui.aiDumpText.trim();
+      if (!raw || ui.aiBusy) return;
+      ui.aiBusy = true;
+      ui.aiError = '';
+      updateAiDynamicArea();
+
+      const listCatalog = getAllListOptions().map((o) => ({
+        id: o.id,
+        label: o.label,
+        mode: o.mode
+      }));
+      const validListIds = new Set(listCatalog.map((o) => o.id));
+
+      const sysPrompt = [
+        `You are a strict task extractor for a mobile Second Brain app. Today is ${todayIso()}.`,
+        'Extract concrete, actionable tasks or shopping items from the user text.',
+        'Pick the best matching listId from the provided listCatalog (or "master" if none fit).',
+        'For shopping items placed in a shopping-mode list, set inMaster to false unless urgent.',
+        'Return ONLY valid JSON with shape:',
+        '{"items":[{"text":"short clear task","priority":"high"|"std","dueDate":"YYYY-MM-DD or empty","notes":"optional short detail","tags":["short"],"inMaster":true|false,"listId":"exact id from listCatalog"}]}'
+      ].join('\n');
+
+      try {
+        const res = await callGemini({
+          systemInstruction: sysPrompt,
+          userText: `listCatalog:\n${JSON.stringify(listCatalog)}\n\nBrain dump:\n${raw}`,
+          expectJson: true,
+          temperature: 0.2
+        });
+
+        const rawItems = Array.isArray(res?.items) ? res.items : [];
+        if (!rawItems.length) {
+          ui.aiError = 'No actionable items detected in that text.';
+        } else {
+          ui.aiStagedItems = rawItems
+            .filter((it) => it && typeof it.text === 'string' && it.text.trim())
+            .map((it) => {
+              const lid = validListIds.has(it.listId) ? it.listId : 'master';
+              return {
+                selected: true,
+                text: it.text.trim(),
+                priority: it.priority === 'high' ? 'high' : 'std',
+                dueDate: typeof it.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.dueDate) ? it.dueDate : '',
+                notes: typeof it.notes === 'string' ? it.notes.trim() : '',
+                tags: Array.isArray(it.tags) ? it.tags.map((s) => String(s).trim().replace(/^#/, '')).filter(Boolean).slice(0, 4) : [],
+                inMaster: lid === 'master' ? true : Boolean(it.inMaster),
+                listId: lid
+              };
+            });
+        }
+      } catch (err) {
+        ui.aiError = err.message || 'Brain dump failed.';
+      } finally {
+        ui.aiBusy = false;
+        updateAiDynamicArea();
+      }
+    }
+
+    function commitStagedAiItems() {
+      const chosen = ui.aiStagedItems.filter((it) => it.selected && it.text.trim());
+      if (!chosen.length) return;
+
+      commitChange(() => {
+        chosen.forEach((it) => {
+          const id = uid('t');
+          const container = resolveListContainerById(it.listId);
+          state.tasksById[id] = {
+            id,
+            text: it.text.trim(),
+            completed: false,
+            notes: it.notes,
+            priority: it.priority === 'high' ? 'high' : 'std',
+            dueDate: it.dueDate,
+            tags: it.tags,
+            inMaster: container ? Boolean(it.inMaster) : true,
+            createdAt: nowIso(),
+            updatedAt: nowIso(),
+            completedAt: null
+          };
+          if (container) container.taskIds.unshift(id);
+        });
+      }, `Committed ${chosen.length} Gemini item${chosen.length === 1 ? '' : 's'}`, true);
+
+      ui.aiStagedItems = [];
+      ui.aiDumpText = '';
+      const dumpIn = document.getElementById('ai-dump-input');
+      if (dumpIn) dumpIn.value = '';
+      updateAiDynamicArea();
+    }
+
+    async function runDailyTriage() {
+      if (ui.aiBusy) return;
+      const openCount = Object.values(state.tasksById).filter((t) => !t.completed).length;
+      if (!openCount) {
+        ui.aiError = 'No open tasks to triage.';
+        updateAiDynamicArea();
+        return;
+      }
+
+      const planDate = /^\d{4}-\d{2}-\d{2}$/.test(ui.planDate) ? ui.planDate : todayIso();
+      const startTime = normalizeTime(ui.planStart) || '09:00';
+
+      ui.aiBusy = true;
+      ui.aiError = '';
+      updateAiDynamicArea();
+
+      const sysPrompt = [
+        `You are a concise tactical planner for a Second Brain app. Target schedule date: ${planDate}. Start scheduling at ${startTime} local time (${getUserTimeZone()}).`,
+        'Review openTasks and:',
+        '1) Pick up to 3 highest-leverage tasks (top3Ids) and up to 3 quick wins (quickWinIds) using ONLY exact task IDs from openTasks.',
+        '2) Provide a 1-2 sentence tactical summary and 3-5 crisp planSteps.',
+        '3) Build 3-6 realistic, non-overlapping calendar timeBlocks starting at or after the start time (include short 10-15 min buffers between heavy blocks; batch shopping or errands if present; finish by 22:00).',
+        'Use 24-hour "HH:MM" for start and end.',
+        'Return ONLY valid JSON: {"summary":string,"top3Ids":[string],"quickWinIds":[string],"planSteps":[string],"timeBlocks":[{"title":string,"taskId":string,"start":"HH:MM","end":"HH:MM","notes":string}]}'
+      ].join('\n');
+
+      try {
+        const res = await callGemini({
+          systemInstruction: sysPrompt,
+          userText: buildCompactBrainContext(),
+          expectJson: true,
+          temperature: 0.25
+        });
+
+        const keepValid = (arr) => Array.isArray(arr)
+          ? Array.from(new Set(arr.filter((id) => typeof id === 'string' && state.tasksById[id] && !state.tasksById[id].completed)))
+          : [];
+
+        let cursor = startTime;
+        const rawBlocks = Array.isArray(res?.timeBlocks) ? res.timeBlocks : [];
+        const timeBlocks = rawBlocks
+          .filter((b) => b && typeof b.title === 'string' && b.title.trim())
+          .slice(0, 10)
+          .map((b) => {
+            const linkedTask = typeof b.taskId === 'string' && state.tasksById[b.taskId] ? state.tasksById[b.taskId] : null;
+            const s = normalizeTime(b.start) || cursor;
+            let e = normalizeTime(b.end);
+            if (!e || timeToMinutes(e) <= timeToMinutes(s)) {
+              e = addMinutesToTime(s, 30);
+            }
+            cursor = addMinutesToTime(e, 15);
+            const blockNotes = (typeof b.notes === 'string' && b.notes.trim())
+              ? b.notes.trim()
+              : (linkedTask?.notes || '');
+            return {
+              id: uid('blk'),
+              selected: true,
+              date: planDate,
+              title: b.title.trim(),
+              taskId: linkedTask ? linkedTask.id : '',
+              start: s,
+              end: e,
+              notes: blockNotes
+            };
+          });
+
+        ui.aiPlan = {
+          planDate,
+          generatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          summary: typeof res?.summary === 'string' ? res.summary.trim() : 'Triage complete.',
+          top3Ids: keepValid(res?.top3Ids).slice(0, 3),
+          quickWinIds: keepValid(res?.quickWinIds).slice(0, 3),
+          planSteps: Array.isArray(res?.planSteps) ? res.planSteps.map(String).filter(Boolean).slice(0, 6) : [],
+          timeBlocks
+        };
+      } catch (err) {
+        ui.aiError = err.message || 'Daily triage failed.';
+      } finally {
+        ui.aiBusy = false;
+        updateAiDynamicArea();
+      }
+    }
+
+    async function runAskBrain() {
+      const q = ui.aiAskText.trim();
+      if (!q || ui.aiBusy) return;
+
+      ui.aiBusy = true;
+      ui.aiError = '';
+      updateAiDynamicArea();
+
+      const sysPrompt = [
+        `You are the assistant inside the user's Second Brain task app. Today is ${todayIso()}.`,
+        'Answer directly and concisely using ONLY the provided live task/list JSON. Plain text only (no markdown headings or tables).'
+      ].join('\n');
+
+      try {
+        const answer = await callGemini({
+          systemInstruction: sysPrompt,
+          userText: `LIVE DATA:\n${buildCompactBrainContext()}\n\nUSER QUESTION:\n${q}`,
+          expectJson: false,
+          temperature: 0.35
+        });
+
+        ui.aiChat.unshift({ q, a: answer });
+        ui.aiChat = ui.aiChat.slice(0, 12);
+        ui.aiAskText = '';
+        const askIn = document.getElementById('ai-ask-input');
+        if (askIn) askIn.value = '';
+      } catch (err) {
+        ui.aiError = err.message || 'Query failed.';
+      } finally {
+        ui.aiBusy = false;
+        updateAiDynamicArea();
+      }
+    }
+
+    async function testGeminiConnection() {
+      ui.aiTestStatus = 'TESTING...';
+      render();
+      const t0 = performance.now();
+      try {
+        const reply = await callGemini({
+          systemInstruction: 'Reply with only the single word: ONLINE',
+          userText: 'Ping',
+          expectJson: false,
+          temperature: 0
+        });
+        const ms = Math
