@@ -1,0 +1,4163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SECOND BRAIN // TELEMETRY</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0a0f14;
+      --surface-2: #101821;
+      --border: #1a2736;
+      --border-hi: #2b4259;
+      --text: #e6edf3;
+      --muted: #7d8fa3;
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.14);
+      --green: #00e676;
+      --green-dim: rgba(0, 230, 118, 0.14);
+      --amber: #ffab00;
+      --amber-dim: rgba(255, 171, 0, 0.16);
+      --red: #ff3d5a;
+      --red-dim: rgba(255, 61, 90, 0.16);
+      --violet: #b388ff;
+      --violet-dim: rgba(179, 136, 255, 0.15);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 10px;
+      --dock-h: 146px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100dvh;
+      line-height: 1.4;
+      overscroll-behavior-y: none;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* UTILITIES */
+    .hidden { display: none !important; }
+    .flex-1 { flex: 1; }
+    .w-full { width: 100%; }
+    .mt-0 { margin-top: 0; }
+    .mt-xs { margin-top: 4px; }
+    .mt-sm { margin-top: 10px; }
+    .mt-md { margin-top: 14px; }
+    .mb-0 { margin-bottom: 0; }
+    .mb-xs { margin-bottom: 6px; }
+    .mb-sm { margin-bottom: 10px; }
+    .mb-md { margin-bottom: 12px; }
+    .muted-copy { font-size: 0.82rem; color: var(--muted); }
+    .mono-meta-list {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* TOP TELEMETRY BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .dot.offline {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    .top-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--text);
+      letter-spacing: 0.04em;
+    }
+
+    .pill.warn {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    .pill.ok {
+      border-color: rgba(0, 230, 118, 0.45);
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .pill.cyan {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .pill.violet {
+      border-color: rgba(179, 136, 255, 0.55);
+      color: var(--violet);
+      background: var(--violet-dim);
+    }
+
+    /* MAIN CONTAINER */
+    .app-main {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px 12px calc(var(--dock-h) + env(safe-area-inset-bottom) + 28px);
+    }
+
+    .view-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .view-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .view-title {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .view-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--text);
+      text-transform: uppercase;
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .btn-sm.cyan {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .btn-sm.green {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .btn-sm.amber {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    .btn-sm.red {
+      border-color: var(--red);
+      color: var(--red);
+      background: var(--red-dim);
+    }
+
+    .btn-sm.violet {
+      border-color: var(--violet);
+      color: var(--violet);
+      background: var(--violet-dim);
+    }
+
+    .btn-sm:active { transform: scale(0.97); }
+
+    /* HORIZONTAL CHIP SCROLLER */
+    .chip-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+    }
+
+    .chip.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .chip.violet.active {
+      border-color: var(--violet);
+      color: var(--violet);
+      background: var(--violet-dim);
+    }
+
+    .chip.shop.active {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .chip .count {
+      font-size: 0.66rem;
+      opacity: 0.85;
+    }
+
+    /* TASK CARDS + SWIPE */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-wrap {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .swipe-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      transition: background-color 0.14s ease;
+    }
+
+    .swipe-bg .left-hint { color: var(--green); opacity: 0.75; }
+    .swipe-bg .right-hint { color: var(--red); opacity: 0.75; }
+
+    .task-wrap.armed-right .swipe-bg { background: var(--green-dim); }
+    .task-wrap.armed-right .left-hint { opacity: 1; }
+    .task-wrap.armed-left .swipe-bg { background: var(--red-dim); }
+    .task-wrap.armed-left .right-hint { opacity: 1; }
+
+    .task-card {
+      position: relative;
+      z-index: 2;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      touch-action: pan-y;
+      transition: transform 0.18s ease, border-color 0.15s ease;
+      will-change: transform;
+    }
+
+    .task-card.prio-high {
+      border-left: 3px solid var(--amber);
+    }
+
+    .task-card.completed {
+      opacity: 0.58;
+      background: #06090d;
+    }
+
+    .link-pick-btn {
+      width: 100%;
+      align-items: center;
+    }
+
+    .check-btn {
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border-hi);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      color: #000;
+      font-weight: 900;
+      font-size: 0.8rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .check-btn.done {
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .task-text {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .task-card.completed .task-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .tag.master {
+      color: var(--cyan);
+      border-color: rgba(0, 229, 255, 0.35);
+      background: var(--cyan-dim);
+    }
+
+    .tag.prio {
+      color: var(--amber);
+      border-color: rgba(255, 171, 0, 0.4);
+      background: var(--amber-dim);
+    }
+
+    .tag.due {
+      color: var(--text);
+      border-color: var(--border-hi);
+    }
+
+    /* COLLAPSIBLE COMPLETED DRAWER */
+    .drawer-toggle {
+      margin-top: 14px;
+      margin-bottom: 8px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px dashed var(--border-hi);
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* EMPTY STATE */
+    .empty-box {
+      border: 1px dashed var(--border-hi);
+      border-radius: var(--radius);
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    /* PANELS & CATEGORIES */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+
+    .panel-alert {
+      width: 100%;
+      text-align: left;
+      border-color: var(--amber);
+    }
+
+    .panel-violet {
+      border-color: rgba(179, 136, 255, 0.45);
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title.amber {
+      color: var(--amber);
+      margin-bottom: 3px;
+    }
+
+    .panel-title.violet {
+      color: var(--violet);
+    }
+
+    .cat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .cat-name-btn {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-height: 36px;
+    }
+
+    .sub-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .sub-pill {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+    }
+
+    .sub-pill.shop {
+      border-color: rgba(0, 230, 118, 0.45);
+    }
+
+    /* GEMINI AI + TIME BLOCKS UI */
+    .staged-card {
+      background: #060a0f;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .staged-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .staged-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .staged-select {
+      flex: 1;
+      min-width: 140px;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+
+    .time-block-card {
+      background: #060a0f;
+      border: 1px solid var(--border-hi);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .time-block-card.excluded {
+      opacity: 0.48;
+      border-left-color: var(--border);
+    }
+
+    .time-range-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .time-input {
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--cyan);
+      min-height: 32px;
+    }
+
+    .time-sep {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .ai-msg {
+      background: #060a0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .ai-msg.q {
+      border-left: 3px solid var(--cyan);
+    }
+
+    .ai-msg.a {
+      border-left: 3px solid var(--violet);
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+    }
+
+    .ai-msg-role {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.06em;
+    }
+
+    .plan-step-list {
+      list-style: decimal;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+
+    .ai-subbox {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #060a0f;
+      border: 1px solid rgba(179, 136, 255, 0.5);
+    }
+
+    /* INPUTS */
+    .field {
+      width: 100%;
+      background: #04070a;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .field:focus {
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    .field-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .form-label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+      margin-top: 10px;
+    }
+
+    .form-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      margin-bottom: 5px;
+    }
+
+    /* BOTTOM DOCK (THUMB ZONE) */
+    .bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-hi);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .dock-inner {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .capture-strip {
+      padding: 8px 10px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .capture-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .capture-meta::-webkit-scrollbar { display: none; }
+
+    .cap-chip {
+      flex: 0 0 auto;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .cap-chip.on {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .cap-chip.prio-on {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    .capture-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .capture-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.96rem;
+      min-height: 46px;
+    }
+
+    .capture-input:focus {
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    .capture-btn {
+      width: 48px;
+      height: 46px;
+      min-width: 48px;
+      border-radius: 10px;
+      background: var(--cyan);
+      color: #000;
+      font-size: 1.4rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .capture-btn:active { transform: scale(0.95); }
+
+    .nav-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .nav-btn {
+      min-height: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-top: 2px solid transparent;
+    }
+
+    .nav-btn.active {
+      color: var(--cyan);
+      border-top-color: var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.08), transparent);
+    }
+
+    .nav-btn.ai-tab.active {
+      color: var(--violet);
+      border-top-color: var(--violet);
+      background: linear-gradient(180deg, rgba(179, 136, 255, 0.12), transparent);
+    }
+
+    .nav-icon {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    /* BOTTOM SHEET MODAL */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top: 2px solid var(--cyan);
+      border-radius: 16px 16px 0 0;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .sheet-title {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .link-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .link-toggle {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hi);
+      background: #060a0f;
+      color: var(--muted);
+      min-height: 34px;
+    }
+
+    .link-toggle.linked {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .sheet-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-block {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 12px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface-2);
+    }
+
+    .btn-block.primary {
+      background: var(--cyan);
+      color: #000;
+      border-color: var(--cyan);
+    }
+
+    .btn-block.green {
+      background: var(--green);
+      color: #000;
+      border-color: var(--green);
+    }
+
+    .btn-block.violet {
+      background: var(--violet);
+      color: #000;
+      border-color: var(--violet);
+    }
+
+    .btn-block.danger {
+      color: var(--red);
+      border-color: var(--red);
+      background: var(--red-dim);
+    }
+
+    .btn-block.warn {
+      color: var(--amber);
+      border-color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    /* UNDO TOAST */
+    .toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      bottom: calc(var(--dock-h) + env(safe-area-inset-bottom) + 12px);
+      z-index: 80;
+      width: calc(100% - 24px);
+      max-width: 536px;
+      background: #121c27;
+      border: 1px solid var(--cyan);
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85);
+    }
+
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-msg {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text);
+    }
+
+    .toast-undo {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--cyan);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--cyan);
+      background: var(--cyan-dim);
+      flex-shrink: 0;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-box {
+      background: #05080c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: var(--mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .stat-lbl {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .code-box {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      background: #04070a;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 9px 10px;
+      word-break: break-all;
+      color: var(--cyan);
+      margin: 8px 0;
+    }
+
+    @media (hover: hover) {
+      .task-card:hover { border-color: var(--border-hi); }
+      .chip:hover { border-color: var(--cyan); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">SECOND BRAIN // v1.3.1</div>
+      <div class="brand-sub">
+        <span class="dot" id="net-dot"></span>
+        <span id="net-label">NET: LIVE</span>
+        <span>•</span>
+        <span id="active-counter">0 OPEN</span>
+      </div>
+    </div>
+    <div class="top-badges">
+      <button class="pill cyan" id="update-pill" type="button" hidden>UPDATE</button>
+      <button class="pill violet" id="ai-pill" type="button" title="Gemini status">✦ AI</button>
+      <button class="pill ok" id="backup-pill" type="button" title="Backup status">BKP: OK</button>
+    </div>
+  </header>
+
+  <main class="app-main" id="app-main"></main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-msg" id="toast-msg"></span>
+    <button class="toast-undo" id="toast-undo" type="button">UNDO</button>
+  </div>
+
+  <div class="backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="sheet" id="modal-sheet"></div>
+  </div>
+
+  <footer class="bottom-dock">
+    <div class="dock-inner">
+      <div class="capture-strip">
+        <div class="capture-meta" id="capture-meta"></div>
+        <form class="capture-row" id="capture-form">
+          <input
+            type="text"
+            id="capture-input"
+            class="capture-input"
+            placeholder="Capture task or item..."
+            aria-label="Quick capture task or item"
+            autocomplete="off"
+            enterkeyhint="done"
+          />
+          <button class="capture-btn" type="submit" aria-label="Add item">+</button>
+        </form>
+      </div>
+      <nav class="nav-bar" aria-label="Primary navigation">
+        <button class="nav-btn active" data-tab="master" type="button">
+          <span class="nav-icon">◈</span><span>MASTER</span>
+        </button>
+        <button class="nav-btn" data-tab="lists" type="button">
+          <span class="nav-icon">▤</span><span>LISTS</span>
+        </button>
+        <button class="nav-btn ai-tab" data-tab="ai" type="button">
+          <span class="nav-icon">✦</span><span>GEMINI</span>
+        </button>
+        <button class="nav-btn" data-tab="search" type="button">
+          <span class="nav-icon">⌕</span><span>SEARCH</span>
+        </button>
+        <button class="nav-btn" data-tab="sys" type="button">
+          <span class="nav-icon">⚙</span><span>SYS</span>
+        </button>
+      </nav>
+    </div>
+  </footer>
+
+  <input type="file" id="import-file-input" accept="application/json,.json" hidden />
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. CONFIG & DATE/TIME UTILITIES
+    ========================================================================= */
+    const CONFIG = {
+      STORAGE_KEY: 'sb_telemetry_state_v1',
+      ROLLBACK_KEY: 'sb_telemetry_rollback_v1',
+      GEMINI_CFG_KEY: 'sb_gemini_cfg_v1',
+      SCHEMA_VERSION: 1,
+      BACKUP_STALE_DAYS: 7,
+      BACKUP_STALE_EDITS: 25,
+      SWIPE_THRESHOLD: 72,
+      SWIPE_EDGE_GUARD: 24,
+      GEMINI_TIMEOUT_MS: 30000,
+      GEMINI_MODELS: [
+        { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Default • Fast • Free Tier)' },
+        { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Fastest • Low Cost)' },
+        { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Balanced)' },
+        { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Complex • Paid)' },
+        { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Deep Reasoning • Paid)' }
+      ]
+    };
+
+    const uid = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const nowIso = () => new Date().toISOString();
+    const clone = (obj) => JSON.parse(JSON.stringify(obj));
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    const todayIso = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    };
+
+    const getUserTimeZone = () => {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago';
+      } catch {
+        return 'America/Chicago';
+      }
+    };
+
+    const defaultPlanStartTime = () => {
+      const d = new Date();
+      const h = d.getHours();
+      if (h < 6 || h >= 21) return '09:00';
+      const rounded = Math.ceil((h * 60 + d.getMinutes() + 10) / 30) * 30;
+      const clamped = Math.min(21 * 60, rounded);
+      return `${pad2(Math.floor(clamped / 60))}:${pad2(clamped % 60)}`;
+    };
+
+    function normalizeTime(str) {
+      if (typeof str !== 'string') return null;
+      const m = str.trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+      return `${pad2(hh)}:${pad2(mm)}`;
+    }
+
+    function timeToMinutes(t) {
+      const [hh, mm] = t.split(':').map(Number);
+      return hh * 60 + mm;
+    }
+
+    function addMinutesToTime(timeStr, delta) {
+      const total = Math.max(0, Math.min(23 * 60 + 55, timeToMinutes(timeStr) + delta));
+      return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
+    }
+
+    /* =========================================================================
+       2. STORE & GEMINI CONFIG (ISOLATED FROM TASK BACKUPS)
+    ========================================================================= */
+    function createDefaultState() {
+      const t1 = uid('t');
+      const t2 = uid('t');
+      return {
+        schemaVersion: CONFIG.SCHEMA_VERSION,
+        lastBackupAt: null,
+        editsSinceBackup: 0,
+        tasksById: {
+          [t1]: {
+            id: t1,
+            text: 'Swipe right to complete, left to unlink/delete',
+            completed: false,
+            notes: 'Tap any task to edit shortcuts or run ✦ Gemini Break Down.',
+            priority: 'std',
+            dueDate: '',
+            tags: ['guide'],
+            inMaster: true,
+            createdAt: nowIso(),
+            updatedAt: nowIso(),
+            completedAt: null
+          },
+          [t2]: {
+            id: t2,
+            text: 'Restock essentials (example rolling item)',
+            completed: false,
+            notes: 'Shopping-mode lists support 1-tap Restock All and safe Clear Checked.',
+            priority: 'std',
+            dueDate: '',
+            tags: [],
+            inMaster: false,
+            createdAt: nowIso(),
+            updatedAt: nowIso(),
+            completedAt: null
+          }
+        },
+        categories: [
+          {
+            id: uid('cat'),
+            name: 'Work',
+            mode: 'tasks',
+            taskIds: [],
+            subcategories: [
+              { id: uid('sub'), name: 'Projects', mode: 'tasks', taskIds: [] },
+              { id: uid('sub'), name: 'Admin', mode: 'tasks', taskIds: [] }
+            ]
+          },
+          {
+            id: uid('cat'),
+            name: 'Home',
+            mode: 'tasks',
+            taskIds: [t1],
+            subcategories: [
+              { id: uid('sub'), name: 'Maintenance', mode: 'tasks', taskIds: [] },
+              { id: uid('sub'), name: 'Shopping', mode: 'shopping', taskIds: [t2] }
+            ]
+          },
+          {
+            id: uid('cat'),
+            name: 'Personal',
+            mode: 'tasks',
+            taskIds: [],
+            subcategories: [
+              { id: uid('sub'), name: 'Pets', mode: 'tasks', taskIds: [] },
+              { id: uid('sub'), name: 'Auto', mode: 'tasks', taskIds: [] }
+            ]
+          }
+        ]
+      };
+    }
+
+    function migrateAndSanitize(raw) {
+      if (!raw || typeof raw !== 'object') return createDefaultState();
+      const clean = {
+        schemaVersion: CONFIG.SCHEMA_VERSION,
+        lastBackupAt: typeof raw.lastBackupAt === 'string' ? raw.lastBackupAt : null,
+        editsSinceBackup: Number.isFinite(raw.editsSinceBackup) ? raw.editsSinceBackup : 0,
+        tasksById: {},
+        categories: []
+      };
+
+      if (raw.tasksById && typeof raw.tasksById === 'object') {
+        for (const [id, t] of Object.entries(raw.tasksById)) {
+          if (!t || typeof t !== 'object' || typeof t.text !== 'string') continue;
+          const tid = typeof t.id === 'string' && t.id ? t.id : id;
+          clean.tasksById[tid] = {
+            id: tid,
+            text: t.text.trim() || 'Untitled task',
+            completed: Boolean(t.completed),
+            notes: typeof t.notes === 'string' ? t.notes : '',
+            priority: t.priority === 'high' ? 'high' : 'std',
+            dueDate: typeof t.dueDate === 'string' ? t.dueDate : '',
+            tags: Array.isArray(t.tags) ? t.tags.map(String).filter(Boolean) : [],
+            inMaster: Boolean(t.inMaster),
+            createdAt: typeof t.createdAt === 'string' ? t.createdAt : nowIso(),
+            updatedAt: typeof t.updatedAt === 'string' ? t.updatedAt : nowIso(),
+            completedAt: typeof t.completedAt === 'string' ? t.completedAt : null
+          };
+        }
+      }
+
+      const validIds = (arr) => {
+        if (!Array.isArray(arr)) return [];
+        const seen = new Set();
+        return arr.filter((id) => typeof id === 'string' && clean.tasksById[id] && !seen.has(id) && seen.add(id));
+      };
+
+      if (Array.isArray(raw.categories)) {
+        clean.categories = raw.categories
+          .filter((c) => c && typeof c === 'object' && typeof c.name === 'string')
+          .map((c) => ({
+            id: typeof c.id === 'string' && c.id ? c.id : uid('cat'),
+            name: c.name.trim() || 'Category',
+            mode: c.mode === 'shopping' ? 'shopping' : 'tasks',
+            taskIds: validIds(c.taskIds),
+            subcategories: Array.isArray(c.subcategories)
+              ? c.subcategories
+                  .filter((s) => s && typeof s === 'object' && typeof s.name === 'string')
+                  .map((s) => ({
+                    id: typeof s.id === 'string' && s.id ? s.id : uid('sub'),
+                    name: s.name.trim() || 'Subcategory',
+                    mode: s.mode === 'shopping' ? 'shopping' : 'tasks',
+                    taskIds: validIds(s.taskIds)
+                  }))
+              : []
+          }));
+      }
+
+      return clean;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        return migrateAndSanitize(JSON.parse(raw));
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function loadGeminiCfg() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CONFIG.GEMINI_CFG_KEY) || '{}');
+        return {
+          apiKey: typeof raw.apiKey === 'string' ? raw.apiKey : '',
+          model: typeof raw.model === 'string' && raw.model ? raw.model : 'gemini-4-hydrogen',
+          customModel: typeof raw.customModel === 'string' ? raw.customModel : '',
+          proxyUrl: typeof raw.proxyUrl === 'string' ? raw.proxyUrl : ''
+        };
+      } catch {
+        return { apiKey: '', model: 'gemini-4-hydrogen', customModel: '', proxyUrl: '' };
+      }
+    }
+
+    let state = loadState();
+    let geminiCfg = loadGeminiCfg();
+
+    function saveGeminiCfg() {
+      try {
+        localStorage.setItem(CONFIG.GEMINI_CFG_KEY, JSON.stringify(geminiCfg));
+      } catch {
+        showToast('Could not save Gemini config to localStorage', false);
+      }
+      render();
+    }
+
+    function getEffectiveModel() {
+      return geminiCfg.customModel.trim() || geminiCfg.model || 'gemini-4-hydrogen';
+    }
+
+    function isGeminiConfigured() {
+      return Boolean(geminiCfg.apiKey.trim() || geminiCfg.proxyUrl.trim());
+    }
+
+    const ui = {
+      tab: 'master',
+      activeCatId: null,
+      activeSubId: null,
+      masterFilter: 'all',
+      searchQuery: '',
+      searchOnlyUnlinked: false,
+      showCompleted: false,
+      captureLinkMaster: true,
+      captureHighPrio: false,
+      storagePersisted: null,
+      swStatus: 'CHECKING...',
+      swWaiting: null,
+      userRequestedUpdate: false,
+      nfcTarget: 'master',
+      nfcQuickAdd: true,
+      lastRenderKey: '',
+      aiMode: 'dump',
+      aiBusy: false,
+      aiError: '',
+      aiTestStatus: '',
+      aiDumpText: '',
+      aiStagedItems: [],
+      planDate: todayIso(),
+      planStart: defaultPlanStartTime(),
+      planAddReminder: true,
+      aiPlan: null,
+      aiAskText: '',
+      aiChat: [],
+      showApiKey: false
+    };
+
+    let undoSnapshot = null;
+    let toastTimer = null;
+    let activeAiAbort = null;
+
+    function persist(countEdit = true) {
+      if (countEdit) state.editsSinceBackup = (state.editsSinceBackup || 0) + 1;
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showToast('Storage quota warning — export JSON backup', false);
+      }
+      render();
+    }
+
+    function commitChange(mutator, toastMsg = null, allowUndo = false) {
+      const prev = allowUndo ? clone(state) : null;
+      mutator();
+      persist(true);
+      if (toastMsg) {
+        undoSnapshot = allowUndo ? prev : null;
+        showToast(toastMsg, allowUndo);
+      }
+    }
+
+    /* =========================================================================
+       3. SELECTORS & DOMAIN QUERIES
+    ========================================================================= */
+    function getCategory(catId) {
+      return state.categories.find((c) => c.id === catId) || null;
+    }
+
+    function getSubcategory(cat, subId) {
+      return cat ? cat.subcategories.find((s) => s.id === subId) || null : null;
+    }
+
+    function getAllListOptions() {
+      const list = [{ id: 'master', label: 'Master Only', mode: 'tasks', container: null }];
+      for (const cat of state.categories) {
+        list.push({ id: `cat:${cat.id}`, label: cat.name, mode: cat.mode, container: cat });
+        for (const sub of cat.subcategories) {
+          list.push({
+            id: `sub:${cat.id}:${sub.id}`,
+            label: `${cat.name} / ${sub.name}`,
+            mode: sub.mode,
+            container: sub
+          });
+        }
+      }
+      return list;
+    }
+
+    function resolveListContainerById(listId) {
+      if (!listId || listId === 'master') return null;
+      const parts = listId.split(':');
+      if (parts[0] === 'cat' && parts[1]) return getCategory(parts[1]);
+      if (parts[0] === 'sub' && parts[1] && parts[2]) {
+        return getSubcategory(getCategory(parts[1]), parts[2]);
+      }
+      return null;
+    }
+
+    function getActiveListContainer() {
+      if (ui.tab !== 'lists' || !ui.activeCatId || ui.activeCatId === 'unlinked') return null;
+      const cat = getCategory(ui.activeCatId);
+      if (!cat) return null;
+      if (ui.activeSubId) {
+        const sub = getSubcategory(cat, ui.activeSubId);
+        return sub ? { type: 'sub', cat, sub, container: sub, label: `${cat.name} / ${sub.name}` } : null;
+      }
+      return { type: 'cat', cat, sub: null, container: cat, label: cat.name };
+    }
+
+    function getTaskLocations(taskId) {
+      const locs = [];
+      for (const cat of state.categories) {
+        if (cat.taskIds.includes(taskId)) locs.push({ label: cat.name, catId: cat.id, subId: null });
+        for (const sub of cat.subcategories) {
+          if (sub.taskIds.includes(taskId)) {
+            locs.push({ label: `${cat.name}/${sub.name}`, catId: cat.id, subId: sub.id });
+          }
+        }
+      }
+      return locs;
+    }
+
+    function getShoppingTaskIdSet() {
+      const ids = new Set();
+      for (const cat of state.categories) {
+        if (cat.mode === 'shopping') cat.taskIds.forEach((id) => ids.add(id));
+        for (const sub of cat.subcategories) {
+          if (sub.mode === 'shopping') sub.taskIds.forEach((id) => ids.add(id));
+        }
+      }
+      return ids;
+    }
+
+    function isTaskReferencedAnywhere(taskId) {
+      const t = state.tasksById[taskId];
+      if (!t) return false;
+      if (t.inMaster) return true;
+      for (const cat of state.categories) {
+        if (cat.taskIds.includes(taskId)) return true;
+        if (cat.subcategories.some((s) => s.taskIds.includes(taskId))) return true;
+      }
+      return false;
+    }
+
+    function getUnlinkedTaskIds() {
+      const linked = new Set();
+      for (const cat of state.categories) {
+        cat.taskIds.forEach((id) => linked.add(id));
+        for (const sub of cat.subcategories) {
+          sub.taskIds.forEach((id) => linked.add(id));
+        }
+      }
+      return Object.values(state.tasksById)
+        .filter((t) => !t.inMaster && !linked.has(t.id))
+        .map((t) => t.id);
+    }
+
+    function isBackupStale() {
+      const totalTasks = Object.keys(state.tasksById).length;
+      if (totalTasks === 0) return false;
+      if (state.editsSinceBackup >= CONFIG.BACKUP_STALE_EDITS) return true;
+      if (!state.lastBackupAt) return state.editsSinceBackup >= 5;
+      const days = (Date.now() - new Date(state.lastBackupAt).getTime()) / 86400000;
+      return days >= CONFIG.BACKUP_STALE_DAYS;
+    }
+
+    /* =========================================================================
+       4. RFC 5545 (.ICS) & GOOGLE CALENDAR EXPORT ENGINE
+    ========================================================================= */
+    function escapeIcsText(str) {
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\r\n|\r|\n/g, '\\n')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,');
+    }
+
+    function foldIcsLine(line) {
+      const encoder = new TextEncoder();
+      const out = [];
+      let current = '';
+      let bytes = 0;
+      for (const ch of line) {
+        const chBytes = encoder.encode(ch).length;
+        if (bytes + chBytes > 75 && current) {
+          out.push(current);
+          current = ` ${ch}`;
+          bytes = 1 + chBytes;
+        } else {
+          current += ch;
+          bytes += chBytes;
+        }
+      }
+      if (current) out.push(current);
+      return out.join('\r\n');
+    }
+
+    function formatDateToUtcIcs(dt) {
+      return (
+        `${dt.getUTCFullYear()}${pad2(dt.getUTCMonth() + 1)}${pad2(dt.getUTCDate())}` +
+        `T${pad2(dt.getUTCHours())}${pad2(dt.getUTCMinutes())}${pad2(dt.getUTCSeconds())}Z`
+      );
+    }
+
+    function getBlockDateRange(block) {
+      const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(block.date || '') ? block.date : todayIso();
+      const startStr = normalizeTime(block.start) || '09:00';
+      const endStr = normalizeTime(block.end) || addMinutesToTime(startStr, 30);
+
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const [sh, sm] = startStr.split(':').map(Number);
+      const [eh, em] = endStr.split(':').map(Number);
+
+      const startDt = new Date(y, m - 1, d, sh, sm, 0);
+      let endDt = new Date(y, m - 1, d, eh, em, 0);
+      if (endDt <= startDt) {
+        endDt = new Date(startDt.getTime() + 30 * 60000);
+      }
+      return {
+        dateStr,
+        startUtc: formatDateToUtcIcs(startDt),
+        endUtc: formatDateToUtcIcs(endDt)
+      };
+    }
+
+    function buildGoogleCalendarUrl(block) {
+      const { startUtc, endUtc } = getBlockDateRange(block);
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: block.title || 'Second Brain Block',
+        dates: `${startUtc}/${endUtc}`,
+        details: block.notes ? `${block.notes}\n\n— Planned via Second Brain` : 'Planned via Second Brain'
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function buildIcsCalendar(blocks, includeReminder = true) {
+      const dtStamp = formatDateToUtcIcs(new Date());
+      const tz = getUserTimeZone();
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Second Brain Telemetry//Daily Battle Plan//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        `X-WR-CALNAME:${escapeIcsText('Second Brain Daily Plan')}`,
+        `X-WR-TIMEZONE:${escapeIcsText(tz)}`
+      ];
+
+      blocks.forEach((blk) => {
+        const { startUtc, endUtc } = getBlockDateRange(blk);
+        const desc = blk.notes
+          ? `${blk.notes}\n\nPlanned via Second Brain`
+          : 'Planned via Second Brain';
+
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:${blk.id}@secondbrain.local`,
+          `DTSTAMP:${dtStamp}`,
+          `DTSTART:${startUtc}`,
+          `DTEND:${endUtc}`,
+          `SUMMARY:${escapeIcsText(blk.title || 'Focus Block')}`,
+          `DESCRIPTION:${escapeIcsText(desc)}`,
+          'STATUS:CONFIRMED'
+        );
+
+        if (includeReminder) {
+          lines.push(
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            `DESCRIPTION:${escapeIcsText(blk.title || 'Upcoming Focus Block')}`,
+            'TRIGGER:-PT10M',
+            'END:VALARM'
+          );
+        }
+
+        lines.push('END:VEVENT');
+      });
+
+      lines.push('END:VCALENDAR');
+      return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+    }
+
+    async function exportPlanToIcs(useShareSheet = false) {
+      if (!ui.aiPlan || !ui.aiPlan.timeBlocks.length) return;
+      const chosen = ui.aiPlan.timeBlocks.filter((b) => b.selected && b.title.trim());
+      if (!chosen.length) {
+        showToast('Select at least 1 time block to export', false);
+        return;
+      }
+
+      const planDate = ui.aiPlan.planDate || todayIso();
+      const filename = `second-brain-plan-${planDate}.ics`;
+      const icsText = buildIcsCalendar(chosen, ui.planAddReminder);
+      const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+      const file = new File([blob], filename, { type: 'text/calendar' });
+
+      if (useShareSheet && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `Daily Plan (${planDate})`,
+            text: `${chosen.length} time block${chosen.length === 1 ? '' : 's'} for Google Calendar`
+          });
+          showToast(`Shared ${filename}`, false);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${filename} (${chosen.length} block${chosen.length === 1 ? '' : 's'}) — tap Open to import`, false);
+    }
+
+    /* =========================================================================
+       5. GEMINI REST API CLIENT
+    ========================================================================= */
+    function stripCodeFences(str) {
+      return str.replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '').trim();
+    }
+
+    async function callGemini({ systemInstruction, userText, expectJson = false, temperature = 0.25 }) {
+      if (!navigator.onLine) {
+        throw new Error('Device is offline. Gemini requires an active internet connection.');
+      }
+      if (!isGeminiConfigured()) {
+        throw new Error('Gemini not configured. Add an AI Studio auth key or proxy URL in SYS.');
+      }
+
+      const model = getEffectiveModel();
+      const proxy = geminiCfg.proxyUrl.trim();
+      const key = geminiCfg.apiKey.trim();
+
+      let endpoint;
+      const headers = { 'Content-Type': 'application/json' };
+
+      if (proxy) {
+        endpoint = proxy.includes('{model}')
+          ? proxy.replaceAll('{model}', encodeURIComponent(model))
+          : proxy;
+        headers['x-gemini-model'] = model;
+        if (key) headers['x-goog-api-key'] = key;
+      } else {
+        endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        headers['x-goog-api-key'] = key;
+      }
+
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        generationConfig: { temperature }
+      };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+      if (expectJson) {
+        body.generationConfig.responseMimeType = 'application/json';
+      }
+
+      activeAiAbort?.abort();
+      const controller = new AbortController();
+      activeAiAbort = controller;
+      const timeoutId = setTimeout(() => controller.abort(), CONFIG.GEMINI_TIMEOUT_MS);
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+
+        const rawText = await res.text();
+        let data = null;
+        try { data = JSON.parse(rawText); } catch { /* non-JSON error body */ }
+
+        if (!res.ok) {
+          const msg = data?.error?.message || rawText.slice(0, 180) || `HTTP ${res.status}`;
+          throw new Error(`Gemini API ${res.status}: ${msg}`);
+        }
+
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const outText = parts.map((p) => p.text || '').join('').trim();
+        if (!outText) {
+          const reason = data?.candidates?.[0]?.finishReason || 'EMPTY_RESPONSE';
+          throw new Error(`Gemini returned no text (${reason}).`);
+        }
+
+        if (expectJson) {
+          try {
+            return JSON.parse(stripCodeFences(outText));
+          } catch {
+            throw new Error('Gemini returned malformed JSON. Try again or switch model.');
+          }
+        }
+        return outText;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Request cancelled or timed out (30s).');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+        if (activeAiAbort === controller) activeAiAbort = null;
+      }
+    }
+
+    function cancelActiveGemini() {
+      if (activeAiAbort) {
+        activeAiAbort.abort();
+        activeAiAbort = null;
+        ui.aiBusy = false;
+        ui.aiError = 'Request cancelled.';
+        updateAiDynamicArea();
+      }
+    }
+
+    function buildCompactBrainContext() {
+      const openTasks = Object.values(state.tasksById)
+        .filter((t) => !t.completed)
+        .slice(0, 120)
+        .map((t) => ({
+          id: t.id,
+          text: t.text,
+          priority: t.priority,
+          dueDate: t.dueDate || undefined,
+          inMaster: t.inMaster,
+          lists: getTaskLocations(t.id).map((l) => l.label),
+          tags: t.tags.length ? t.tags : undefined,
+          notes: t.notes ? t.notes.slice(0, 140) : undefined
+        }));
+
+      return JSON.stringify({
+        today: todayIso(),
+        timeZone: getUserTimeZone(),
+        openCount: openTasks.length,
+        lists: getAllListOptions().map((o) => ({ id: o.id, label: o.label, mode: o.mode })),
+        openTasks
+      });
+    }
+
+    async function runBrainDump() {
+      const raw = ui.aiDumpText.trim();
+      if (!raw || ui.aiBusy) return;
+      ui.aiBusy = true;
+      ui.aiError = '';
+      updateAiDynamicArea();
+
+      const listCatalog = getAllListOptions().map((o) => ({
+        id: o.id,
+        label: o.label,
+        mode: o.mode
+      }));
+      const validListIds = new Set(listCatalog.map((o) => o.id));
+
+      const sysPrompt = [
+        `You are a strict task extractor for a mobile Second Brain app. Today is ${todayIso()}.`,
+        'Extract concrete, actionable tasks or shopping items from the user text.',
+        'Pick the best matching listId from the provided listCatalog (or "master" if none fit).',
+        'For shopping items placed in a shopping-mode list, set inMaster to false unless urgent.',
+        'Return ONLY valid JSON with shape:',
+        '{"items":[{"text":"short clear task","priority":"high"|"std","dueDate":"YYYY-MM-DD or empty","notes":"optional short detail","tags":["short"],"inMaster":true|false,"listId":"exact id from listCatalog"}]}'
+      ].join('\n');
+
+      try {
+        const res = await callGemini({
+          systemInstruction: sysPrompt,
+          userText: `listCatalog:\n${JSON.stringify(listCatalog)}\n\nBrain dump:\n${raw}`,
+          expectJson: true,
+          temperature: 0.2
+        });
+
+        const rawItems = Array.isArray(res?.items) ? res.items : [];
+        if (!rawItems.length) {
+          ui.aiError = 'No actionable items detected in that text.';
+        } else {
+          ui.aiStagedItems = rawItems
+            .filter((it) => it && typeof it.text === 'string' && it.text.trim())
+            .map((it) => {
+              const lid = validListIds.has(it.listId) ? it.listId : 'master';
+              return {
+                selected: true,
+                text: it.text.trim(),
+                priority: it.priority === 'high' ? 'high' : 'std',
+                dueDate: typeof it.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.dueDate) ? it.dueDate : '',
+                notes: typeof it.notes === 'string' ? it.notes.trim() : '',
+                tags: Array.isArray(it.tags) ? it.tags.map((s) => String(s).trim().replace(/^#/, '')).filter(Boolean).slice(0, 4) : [],
+                inMaster: lid === 'master' ? true : Boolean(it.inMaster),
+                listId: lid
+              };
+            });
+        }
+      } catch (err) {
+        ui.aiError = err.message || 'Brain dump failed.';
+      } finally {
+        ui.aiBusy = false;
+        updateAiDynamicArea();
+      }
+    }
+
+    function commitStagedAiItems() {
+      const chosen = ui.aiStagedItems.filter((it) => it.selected && it.text.trim());
+      if (!chosen.length) return;
+
+      commitChange(() => {
+        chosen.forEach((it) => {
+          const id = uid('t');
+          const container = resolveListContainerById(it.listId);
+          state.tasksById[id] = {
+            id,
+            text: it.text.trim(),
+            completed: false,
+            notes: it.notes,
+            priority: it.priority === 'high' ? 'high' : 'std',
+            dueDate: it.dueDate,
+            tags: it.tags,
+            inMaster: container ? Boolean(it.inMaster) : true,
+            createdAt: nowIso(),
+            updatedAt: nowIso(),
+            completedAt: null
+          };
+          if (container) container.taskIds.unshift(id);
+        });
+      }, `Committed ${chosen.length} Gemini item${chosen.length === 1 ? '' : 's'}`, true);
+
+      ui.aiStagedItems = [];
+      ui.aiDumpText = '';
+      const dumpIn = document.getElementById('ai-dump-input');
+      if (dumpIn) dumpIn.value = '';
+      updateAiDynamicArea();
+    }
+
+    async function runDailyTriage() {
+      if (ui.aiBusy) return;
+      const openCount = Object.values(state.tasksById).filter((t) => !t.completed).length;
+      if (!openCount) {
+        ui.aiError = 'No open tasks to triage.';
+        updateAiDynamicArea();
+        return;
+      }
+
+      const planDate = /^\d{4}-\d{2}-\d{2}$/.test(ui.planDate) ? ui.planDate : todayIso();
+      const startTime = normalizeTime(ui.planStart) || '09:00';
+
+      ui.aiBusy = true;
+      ui.aiError = '';
+      updateAiDynamicArea();
+
+      const sysPrompt = [
+        `You are a concise tactical planner for a Second Brain app. Target schedule date: ${planDate}. Start scheduling at ${startTime} local time (${getUserTimeZone()}).`,
+        'Review openTasks and:',
+        '1) Pick up to 3 highest-leverage tasks (top3Ids) and up to 3 quick wins (quickWinIds) using ONLY exact task IDs from openTasks.',
+        '2) Provide a 1-2 sentence tactical summary and 3-5 crisp planSteps.',
+        '3) Build 3-6 realistic, non-overlapping calendar timeBlocks starting at or after the start time (include short 10-15 min buffers between heavy blocks; batch shopping or errands if present; finish by 22:00).',
+        'Use 24-hour "HH:MM" for start and end.',
+        'Return ONLY valid JSON: {"summary":string,"top3Ids":[string],"quickWinIds":[string],"planSteps":[string],"timeBlocks":[{"title":string,"taskId":string,"start":"HH:MM","end":"HH:MM","notes":string}]}'
+      ].join('\n');
+
+      try {
+        const res = await callGemini({
+          systemInstruction: sysPrompt,
+          userText: buildCompactBrainContext(),
+          expectJson: true,
+          temperature: 0.25
+        });
+
+        const keepValid = (arr) => Array.isArray(arr)
+          ? Array.from(new Set(arr.filter((id) => typeof id === 'string' && state.tasksById[id] && !state.tasksById[id].completed)))
+          : [];
+
+        let cursor = startTime;
+        const rawBlocks = Array.isArray(res?.timeBlocks) ? res.timeBlocks : [];
+        const timeBlocks = rawBlocks
+          .filter((b) => b && typeof b.title === 'string' && b.title.trim())
+          .slice(0, 10)
+          .map((b) => {
+            const linkedTask = typeof b.taskId === 'string' && state.tasksById[b.taskId] ? state.tasksById[b.taskId] : null;
+            const s = normalizeTime(b.start) || cursor;
+            let e = normalizeTime(b.end);
+            if (!e || timeToMinutes(e) <= timeToMinutes(s)) {
+              e = addMinutesToTime(s, 30);
+            }
+            cursor = addMinutesToTime(e, 15);
+            const blockNotes = (typeof b.notes === 'string' && b.notes.trim())
+              ? b.notes.trim()
+              : (linkedTask?.notes || '');
+            return {
+              id: uid('blk'),
+              selected: true,
+              date: planDate,
+              title: b.title.trim(),
+              taskId: linkedTask ? linkedTask.id : '',
+              start: s,
+              end: e,
+              notes: blockNotes
+            };
+          });
+
+        ui.aiPlan = {
+          planDate,
+          generatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          summary: typeof res?.summary === 'string' ? res.summary.trim() : 'Triage complete.',
+          top3Ids: keepValid(res?.top3Ids).slice(0, 3),
+          quickWinIds: keepValid(res?.quickWinIds).slice(0, 3),
+          planSteps: Array.isArray(res?.planSteps) ? res.planSteps.map(String).filter(Boolean).slice(0, 6) : [],
+          timeBlocks
+        };
+      } catch (err) {
+        ui.aiError = err.message || 'Daily triage failed.';
+      } finally {
+        ui.aiBusy = false;
+        updateAiDynamicArea();
+      }
+    }
+
+    async function runAskBrain() {
+      const q = ui.aiAskText.trim();
+      if (!q || ui.aiBusy) return;
+
+      ui.aiBusy = true;
+      ui.aiError = '';
+      updateAiDynamicArea();
+
+      const sysPrompt = [
+        `You are the assistant inside the user's Second Brain task app. Today is ${todayIso()}.`,
+        'Answer directly and concisely using ONLY the provided live task/list JSON. Plain text only (no markdown headings or tables).'
+      ].join('\n');
+
+      try {
+        const answer = await callGemini({
+          systemInstruction: sysPrompt,
+          userText: `LIVE DATA:\n${buildCompactBrainContext()}\n\nUSER QUESTION:\n${q}`,
+          expectJson: false,
+          temperature: 0.35
+        });
+
+        ui.aiChat.unshift({ q, a: answer });
+        ui.aiChat = ui.aiChat.slice(0, 12);
+        ui.aiAskText = '';
+        const askIn = document.getElementById('ai-ask-input');
+        if (askIn) askIn.value = '';
+      } catch (err) {
+        ui.aiError = err.message || 'Query failed.';
+      } finally {
+        ui.aiBusy = false;
+        updateAiDynamicArea();
+      }
+    }
+
+    async function testGeminiConnection() {
+      ui.aiTestStatus = 'TESTING...';
+      render();
+      const t0 = performance.now();
+      try {
+        const reply = await callGemini({
+          systemInstruction: 'Reply with only the single word: ONLINE',
+          userText: 'Ping',
+          expectJson: false,
+          temperature: 0
+        });
+        const ms = Math.round(performance.now() - t0);
+        ui.aiTestStatus = `OK (${ms}ms • ${getEffectiveModel()} • "${reply.slice(0, 20)}")`;
+        showToast(`Gemini connected (${ms}ms)`, false);
+      } catch (err) {
+        ui.aiTestStatus = `FAIL: ${err.message}`;
+        showToast('Gemini test failed', false);
+      }
+      render();
+    }
+
+    /* =========================================================================
+       6. TASK ACTIONS
+    ========================================================================= */
+    function addTask(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+      const activeList = getActiveListContainer();
+      const id = uid('t');
+      const linkMaster = activeList ? ui.captureLinkMaster : true;
+      const isHigh = ui.captureHighPrio;
+
+      ui.captureHighPrio = false;
+
+      commitChange(() => {
+        state.tasksById[id] = {
+          id,
+          text,
+          completed: false,
+          notes: '',
+          priority: isHigh ? 'high' : 'std',
+          dueDate: '',
+          tags: [],
+          inMaster: linkMaster,
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
+          completedAt: null
+        };
+        if (activeList) {
+          activeList.container.taskIds.unshift(id);
+        }
+      }, activeList
+        ? `Added to ${activeList.label}${linkMaster ? ' + Master' : ''}`
+        : 'Added to Master', false);
+    }
+
+    function toggleTaskComplete(taskId) {
+      const t = state.tasksById[taskId];
+      if (!t) return;
+      navigator.vibrate?.(12);
+      commitChange(() => {
+        t.completed = !t.completed;
+        t.completedAt = t.completed ? nowIso() : null;
+        t.updatedAt = nowIso();
+      }, t.completed ? 'Marked complete' : 'Reopened task', true);
+    }
+
+    function unlinkTaskFromContainer(taskId, container, label) {
+      const t = state.tasksById[taskId];
+      if (!t || !container) return;
+      navigator.vibrate?.(18);
+      commitChange(() => {
+        container.taskIds = container.taskIds.filter((id) => id !== taskId);
+        t.updatedAt = nowIso();
+      }, `Unlinked from ${label}`, true);
+    }
+
+    function deleteTaskEverywhere(taskId) {
+      const t = state.tasksById[taskId];
+      if (!t) return;
+      navigator.vibrate?.(20);
+      commitChange(() => {
+        delete state.tasksById[taskId];
+        for (const cat of state.categories) {
+          cat.taskIds = cat.taskIds.filter((id) => id !== taskId);
+          for (const sub of cat.subcategories) {
+            sub.taskIds = sub.taskIds.filter((id) => id !== taskId);
+          }
+        }
+      }, `Deleted "${t.text.slice(0, 26)}"`, true);
+    }
+
+    function purgeMasterCompleted(doneTasks) {
+      if (!doneTasks.length) return;
+      const shoppingIds = getShoppingTaskIdSet();
+      let deletedCount = 0;
+      let keptShoppingCount = 0;
+
+      commitChange(() => {
+        doneTasks.forEach((t) => {
+          if (shoppingIds.has(t.id)) {
+            t.inMaster = false;
+            t.updatedAt = nowIso();
+            keptShoppingCount++;
+          } else {
+            delete state.tasksById[t.id];
+            state.categories.forEach((c) => {
+              c.taskIds = c.taskIds.filter((id) => id !== t.id);
+              c.subcategories.forEach((s) => { s.taskIds = s.taskIds.filter((id) => id !== t.id); });
+            });
+            deletedCount++;
+          }
+        });
+      }, keptShoppingCount
+        ? `Purged ${deletedCount} done • kept ${keptShoppingCount} shopping item${keptShoppingCount === 1 ? '' : 's'}`
+        : `Purged ${deletedCount} completed`, true);
+    }
+
+    function clearShoppingChecked(container, doneTasks) {
+      if (!doneTasks.length) return;
+      const doneSet = new Set(doneTasks.map((t) => t.id));
+      commitChange(() => {
+        container.taskIds = container.taskIds.filter((id) => !doneSet.has(id));
+        doneSet.forEach((id) => {
+          if (!isTaskReferencedAnywhere(id)) delete state.tasksById[id];
+        });
+      }, `Cleared ${doneTasks.length} checked item${doneTasks.length === 1 ? '' : 's'}`, true);
+    }
+
+    /* =========================================================================
+       7. SAFE DOM BUILDER & TOAST
+    ========================================================================= */
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (v == null || v === false) continue;
+        if (k === 'class') node.className = v;
+        else if (k === 'dataset') Object.assign(node.dataset, v);
+        else if (k.startsWith('on') && typeof v === 'function') {
+          node.addEventListener(k.slice(2).toLowerCase(), v);
+        } else if (k === 'value' || k === 'checked' || k === 'selected' || k === 'disabled') {
+          node[k] = v;
+        } else if (v === true) {
+          node.setAttribute(k, '');
+        } else {
+          node.setAttribute(k, String(v));
+        }
+      }
+      for (const child of children.flat()) {
+        if (child == null || child === false) continue;
+        node.appendChild(typeof child === 'string' || typeof child === 'number'
+          ? document.createTextNode(String(child))
+          : child);
+      }
+      return node;
+    }
+
+    function showToast(msg, withUndo = false) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      const undoBtn = document.getElementById('toast-undo');
+      msgEl.textContent = msg;
+      undoBtn.hidden = !withUndo;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+        undoSnapshot = null;
+      }, withUndo ? 5000 : 3200);
+    }
+
+    document.getElementById('toast-undo').addEventListener('click', () => {
+      if (!undoSnapshot) return;
+      state = undoSnapshot;
+      undoSnapshot = null;
+      clearTimeout(toastTimer);
+      document.getElementById('toast').classList.remove('show');
+      persist(false);
+      showToast('Reverted last action', false);
+    });
+
+    /* =========================================================================
+       8. MODAL CONTROLLER (BACK-BUTTON + ESCAPE SUPPORT)
+    ========================================================================= */
+    const backdrop = document.getElementById('modal-backdrop');
+    const sheet = document.getElementById('modal-sheet');
+    let modalOpen = false;
+
+    function openModal(contentNodes) {
+      sheet.replaceChildren(...contentNodes);
+      backdrop.classList.add('open');
+      if (!modalOpen) {
+        modalOpen = true;
+        if (!history.state || !history.state.sbModal) {
+          history.pushState({ sbModal: true }, '');
+        }
+      }
+    }
+
+    function closeModal(fromPopstate = false) {
+      if (!modalOpen) return;
+      modalOpen = false;
+      backdrop.classList.remove('open');
+      sheet.replaceChildren();
+      if (!fromPopstate && history.state && history.state.sbModal) {
+        history.back();
+      }
+    }
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal(false);
+    });
+
+    window.addEventListener('popstate', () => {
+      if (modalOpen) closeModal(true);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalOpen) closeModal(false);
+    });
+
+    /* =========================================================================
+       9. COMPONENTS (SWIPEABLE TASK ROW + SHEETS)
+    ========================================================================= */
+    function attachSwipe(wrapEl, cardEl, onSwipeRight, onSwipeLeft) {
+      let startX = 0, startY = 0, dx = 0;
+      let tracking = false, lockedAxis = null, didDrag = false, armedDir = null;
+
+      cardEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const x = e.touches[0].clientX;
+        if (x < CONFIG.SWIPE_EDGE_GUARD || x > window.innerWidth - CONFIG.SWIPE_EDGE_GUARD) return;
+        startX = x;
+        startY = e.touches[0].clientY;
+        dx = 0;
+        tracking = true;
+        lockedAxis = null;
+        didDrag = false;
+        armedDir = null;
+        cardEl.style.transition = 'none';
+      }, { passive: true });
+
+      cardEl.addEventListener('touchmove', (e) => {
+        if (!tracking) return;
+        const diffX = e.touches[0].clientX - startX;
+        const diffY = e.touches[0].clientY - startY;
+        if (!lockedAxis) {
+          if (Math.abs(diffX) > 10 || Math.abs(diffY) > 10) {
+            lockedAxis = Math.abs(diffX) > Math.abs(diffY) ? 'x' : 'y';
+          }
+        }
+        if (lockedAxis === 'x') {
+          dx = Math.max(-110, Math.min(110, diffX));
+          if (Math.abs(dx) > 10) didDrag = true;
+          cardEl.style.transform = `translateX(${dx}px)`;
+
+          const nextArmed = dx >= CONFIG.SWIPE_THRESHOLD ? 'right'
+            : dx <= -CONFIG.SWIPE_THRESHOLD ? 'left'
+            : null;
+          if (nextArmed !== armedDir) {
+            armedDir = nextArmed;
+            wrapEl.classList.toggle('armed-right', armedDir === 'right');
+            wrapEl.classList.toggle('armed-left', armedDir === 'left');
+            if (armedDir) navigator.vibrate?.(8);
+          }
+        }
+      }, { passive: true });
+
+      const finish = () => {
+        if (!tracking) return;
+        tracking = false;
+        wrapEl.classList.remove('armed-right', 'armed-left');
+        cardEl.style.transition = 'transform 0.18s ease';
+        cardEl.style.transform = 'translateX(0)';
+
+        if (didDrag) cardEl.dataset.suppressClickUntil = String(Date.now() + 350);
+        if (lockedAxis === 'x') {
+          if (dx >= CONFIG.SWIPE_THRESHOLD) onSwipeRight();
+          else if (dx <= -CONFIG.SWIPE_THRESHOLD) onSwipeLeft();
+        }
+        dx = 0;
+        lockedAxis = null;
+        didDrag = false;
+        armedDir = null;
+      };
+
+      cardEl.addEventListener('touchend', finish);
+      cardEl.addEventListener('touchcancel', finish);
+    }
+
+    function renderTaskRow(task, context = { mode: 'master', container: null, label: 'Master' }) {
+      const locs = getTaskLocations(task.id);
+      const isListContext = Boolean(context.container);
+
+      const metaChildren = [];
+      if (task.priority === 'high') metaChildren.push(el('span', { class: 'tag prio' }, 'HIGH'));
+      if (task.dueDate) metaChildren.push(el('span', { class: 'tag due' }, `DUE ${task.dueDate}`));
+      if (context.mode !== 'master' && task.inMaster) {
+        metaChildren.push(el('span', { class: 'tag master' }, 'MASTER'));
+      }
+      locs.forEach((loc) => {
+        if (isListContext && loc.label === context.label) return;
+        metaChildren.push(el('span', { class: 'tag' }, loc.label));
+      });
+      if (task.notes) metaChildren.push(el('span', { class: 'tag' }, 'NOTE'));
+      task.tags.forEach((tg) => metaChildren.push(el('span', { class: 'tag' }, `#${tg}`)));
+
+      const card = el('div', {
+        class: `task-card${task.completed ? ' completed' : ''}${task.priority === 'high' ? ' prio-high' : ''}`
+      });
+
+      const isGhostClick = () => Date.now() < Number(card.dataset.suppressClickUntil || 0);
+
+      const checkBtn = el('button', {
+        class: `check-btn${task.completed ? ' done' : ''}`,
+        type: 'button',
+        'aria-label': task.completed ? 'Mark incomplete' : 'Mark complete',
+        onClick: (e) => {
+          e.stopPropagation();
+          if (isGhostClick()) return;
+          toggleTaskComplete(task.id);
+        }
+      }, task.completed ? '✓' : '');
+
+      const bodyBtn = el('button', {
+        class: 'task-body',
+        type: 'button',
+        onClick: () => {
+          if (isGhostClick()) return;
+          openTaskInspector(task.id, context);
+        }
+      },
+        el('div', { class: 'task-text' }, task.text),
+        metaChildren.length ? el('div', { class: 'task-meta' }, metaChildren) : null
+      );
+
+      card.append(checkBtn, bodyBtn);
+
+      const wrap = el('div', { class: 'task-wrap' },
+        el('div', { class: 'swipe-bg' },
+          el('span', { class: 'left-hint' }, task.completed ? '↺ REOPEN' : '✓ DONE'),
+          el('span', { class: 'right-hint' }, isListContext ? '✕ UNLINK' : '✕ DELETE')
+        ),
+        card
+      );
+
+      attachSwipe(
+        wrap,
+        card,
+        () => toggleTaskComplete(task.id),
+        () => {
+          if (isListContext) unlinkTaskFromContainer(task.id, context.container, context.label);
+          else deleteTaskEverywhere(task.id);
+        }
+      );
+
+      return wrap;
+    }
+
+    // ATOMIC TASK INSPECTOR WITH ✦ GEMINI BREAK DOWN
+    function openTaskInspector(taskId, context) {
+      const task = state.tasksById[taskId];
+      if (!task) return;
+
+      let draftMaster = task.inMaster;
+      const draftCatIds = new Set(
+        state.categories.filter((c) => c.taskIds.includes(task.id)).map((c) => c.id)
+      );
+      const draftSubIds = new Set();
+      state.categories.forEach((c) => {
+        c.subcategories.forEach((s) => {
+          if (s.taskIds.includes(task.id)) draftSubIds.add(s.id);
+        });
+      });
+
+      const textIn = el('input', { class: 'field', type: 'text', value: task.text });
+      const notesIn = el('textarea', { class: 'field', rows: '3', placeholder: 'Optional context, part numbers, links...' }, task.notes);
+      const dueIn = el('input', { class: 'field', type: 'date', value: task.dueDate });
+      const tagsIn = el('input', { class: 'field', type: 'text', placeholder: 'comma-separated tags', value: task.tags.join(', ') });
+      const prioSel = el('select', { class: 'field' },
+        el('option', { value: 'std', selected: task.priority !== 'high' }, 'Standard Priority'),
+        el('option', { value: 'high', selected: task.priority === 'high' }, 'High Priority')
+      );
+
+      const aiResultBox = el('div', { class: 'hidden' });
+      const aiBreakBtn = el('button', {
+        type: 'button',
+        class: 'btn-sm violet',
+        disabled: !navigator.onLine || !isGeminiConfigured(),
+        onClick: async () => {
+          const title = textIn.value.trim();
+          if (!title) return;
+          aiBreakBtn.disabled = true;
+          aiBreakBtn.textContent = '✦ THINKING...';
+          aiResultBox.className = 'hidden';
+          aiResultBox.replaceChildren();
+
+          try {
+            const res = await callGemini({
+              systemInstruction: 'Break this single task into 3 to 6 concrete, crisp mobile checklist sub-steps. Return ONLY JSON: {"steps":[string]}',
+              userText: `Task: ${title}\nNotes: ${notesIn.value.trim()}`,
+              expectJson: true,
+              temperature: 0.25
+            });
+            const steps = Array.isArray(res?.steps) ? res.steps.map(String).map((s) => s.trim()).filter(Boolean).slice(0, 6) : [];
+            if (!steps.length) throw new Error('No steps returned.');
+
+            aiResultBox.className = 'ai-subbox';
+            aiResultBox.replaceChildren(
+              el('div', { class: 'panel-title violet mb-xs' }, el('span', {}, `✦ GEMINI SUB-STEPS (${steps.length})`)),
+              el('ol', { class: 'plan-step-list mb-sm' }, steps.map((s) => el('li', {}, s))),
+              el('div', { class: 'field-row' },
+                el('button', {
+                  type: 'button',
+                  class: 'btn-sm cyan flex-1',
+                  onClick: () => {
+                    const block = steps.map((s) => `- ${s}`).join('\n');
+                    notesIn.value = notesIn.value.trim() ? `${notesIn.value.trim()}\n${block}` : block;
+                    aiResultBox.className = 'hidden';
+                    showToast('Appended steps to notes — tap SAVE to keep', false);
+                  }
+                }, 'APPEND TO NOTES'),
+                el('button', {
+                  type: 'button',
+                  class: 'btn-sm violet flex-1',
+                  onClick: () => {
+                    commitChange(() => {
+                      steps.slice().reverse().forEach((stepText) => {
+                        const sid = uid('t');
+                        state.tasksById[sid] = {
+                          id: sid,
+                          text: stepText,
+                          completed: false,
+                          notes: `Sub-step of: ${title}`,
+                          priority: 'std',
+                          dueDate: dueIn.value || '',
+                          tags: [],
+                          inMaster: draftMaster,
+                          createdAt: nowIso(),
+                          updatedAt: nowIso(),
+                          completedAt: null
+                        };
+                        for (const cat of state.categories) {
+                          if (draftCatIds.has(cat.id)) cat.taskIds.unshift(sid);
+                          for (const sub of cat.subcategories) {
+                            if (draftSubIds.has(sub.id)) sub.taskIds.unshift(sid);
+                          }
+                        }
+                      });
+                    }, `Spawned ${steps.length} linked subtasks`, true);
+                    closeModal(false);
+                  }
+                }, 'SPAWN TASKS')
+              )
+            );
+          } catch (err) {
+            aiResultBox.className = 'ai-subbox';
+            aiResultBox.replaceChildren(el('div', { class: 'muted-copy' }, err.message || 'Breakdown failed.'));
+          } finally {
+            aiBreakBtn.disabled = false;
+            aiBreakBtn.textContent = '✦ BREAK DOWN';
+          }
+        }
+      }, isGeminiConfigured() ? '✦ BREAK DOWN' : '✦ ADD KEY IN SYS');
+
+      const linkGrid = el('div', { class: 'link-grid' });
+      const buildLinkGrid = () => {
+        linkGrid.replaceChildren();
+        linkGrid.appendChild(el('button', {
+          type: 'button',
+          class: `link-toggle${draftMaster ? ' linked' : ''}`,
+          onClick: () => { draftMaster = !draftMaster; buildLinkGrid(); }
+        }, draftMaster ? '◈ MASTER ✓' : '◈ MASTER'));
+
+        for (const cat of state.categories) {
+          const catLinked = draftCatIds.has(cat.id);
+          linkGrid.appendChild(el('button', {
+            type: 'button',
+            class: `link-toggle${catLinked ? ' linked' : ''}`,
+            onClick: () => {
+              if (draftCatIds.has(cat.id)) draftCatIds.delete(cat.id);
+              else draftCatIds.add(cat.id);
+              buildLinkGrid();
+            }
+          }, catLinked ? `${cat.name} ✓` : cat.name));
+
+          for (const sub of cat.subcategories) {
+            const subLinked = draftSubIds.has(sub.id);
+            linkGrid.appendChild(el('button', {
+              type: 'button',
+              class: `link-toggle${subLinked ? ' linked' : ''}`,
+              onClick: () => {
+                if (draftSubIds.has(sub.id)) draftSubIds.delete(sub.id);
+                else draftSubIds.add(sub.id);
+                buildLinkGrid();
+              }
+            }, subLinked ? `${cat.name}/${sub.name} ✓` : `${cat.name}/${sub.name}`));
+          }
+        }
+      };
+      buildLinkGrid();
+
+      const footerButtons = [
+        el('button', {
+          type: 'button',
+          class: 'btn-block primary',
+          onClick: () => {
+            commitChange(() => {
+              task.text = textIn.value.trim() || task.text;
+              task.notes = notesIn.value.trim();
+              task.dueDate = dueIn.value;
+              task.priority = prioSel.value === 'high' ? 'high' : 'std';
+              task.tags = tagsIn.value.split(',').map((s) => s.trim().replace(/^#/, '')).filter(Boolean);
+              task.inMaster = draftMaster;
+              task.updatedAt = nowIso();
+
+              for (const cat of state.categories) {
+                const has = cat.taskIds.includes(task.id);
+                const want = draftCatIds.has(cat.id);
+                if (want && !has) cat.taskIds.unshift(task.id);
+                else if (!want && has) cat.taskIds = cat.taskIds.filter((id) => id !== task.id);
+
+                for (const sub of cat.subcategories) {
+                  const sHas = sub.taskIds.includes(task.id);
+                  const sWant = draftSubIds.has(sub.id);
+                  if (sWant && !sHas) sub.taskIds.unshift(task.id);
+                  else if (!sWant && sHas) sub.taskIds = sub.taskIds.filter((id) => id !== task.id);
+                }
+              }
+            }, 'Task saved', true);
+            closeModal(false);
+          }
+        }, 'SAVE')
+      ];
+
+      if (context && context.container) {
+        footerButtons.push(el('button', {
+          type: 'button',
+          class: 'btn-block warn',
+          onClick: () => {
+            unlinkTaskFromContainer(task.id, context.container, context.label);
+            closeModal(false);
+          }
+        }, `UNLINK (${context.label})`));
+      }
+
+      footerButtons.push(el('button', {
+        type: 'button',
+        class: 'btn-block danger',
+        onClick: () => {
+          deleteTaskEverywhere(task.id);
+          closeModal(false);
+        }
+      }, 'DELETE EVERYWHERE'));
+
+      openModal([
+        el('div', { class: 'sheet-head' },
+          el('span', { class: 'sheet-title' }, `TASK // ${task.id.slice(-5).toUpperCase()}`),
+          el('button', { type: 'button', class: 'btn-sm', onClick: () => closeModal(false) }, 'CANCEL')
+        ),
+        el('label', { class: 'form-label' }, 'Task / Item'),
+        textIn,
+        el('label', { class: 'form-label' }, 'Cross-List Shortcuts (Saved on SAVE)'),
+        linkGrid,
+        el('div', { class: 'form-label-row' },
+          el('label', { class: 'form-label mt-0 mb-0' }, 'Notes'),
+          aiBreakBtn
+        ),
+        notesIn,
+        aiResultBox,
+        el('div', { class: 'field-row' },
+          el('div', { class: 'flex-1' }, el('label', { class: 'form-label' }, 'Priority'), prioSel),
+          el('div', { class: 'flex-1' }, el('label', { class: 'form-label' }, 'Due Date'), dueIn)
+        ),
+        el('label', { class: 'form-label' }, 'Tags'),
+        tagsIn,
+        el('div', { class: 'sheet-footer' }, footerButtons)
+      ]);
+    }
+
+    function openListEditorModal({ type, cat = null, sub = null }) {
+      const isEdit = (type === 'cat' && cat) || (type === 'sub' && sub);
+      const target = type === 'sub' ? sub : cat;
+      const nameIn = el('input', {
+        class: 'field',
+        type: 'text',
+        placeholder: type === 'sub' ? 'e.g., Auto, Pets, Shopping' : 'e.g., Work, Home, Personal',
+        value: isEdit ? target.name : ''
+      });
+      const modeSel = el('select', { class: 'field' },
+        el('option', { value: 'tasks', selected: !isEdit || target.mode !== 'shopping' }, 'Checklist Mode (Tasks)'),
+        el('option', { value: 'shopping', selected: isEdit && target.mode === 'shopping' }, 'Rolling List Mode (Shopping / Restock)')
+      );
+
+      const footer = [
+        el('button', {
+          type: 'button',
+          class: 'btn-block primary',
+          onClick: () => {
+            const name = nameIn.value.trim();
+            if (!name) return;
+            const mode = modeSel.value === 'shopping' ? 'shopping' : 'tasks';
+            if (type === 'cat') {
+              if (isEdit) commitChange(() => { cat.name = name; cat.mode = mode; }, 'Category updated', true);
+              else commitChange(() => { state.categories.push({ id: uid('cat'), name, mode, taskIds: [], subcategories: [] }); }, `Created "${name}"`, true);
+            } else if (type === 'sub' && cat) {
+              if (isEdit) commitChange(() => { sub.name = name; sub.mode = mode; }, 'Subcategory updated', true);
+              else commitChange(() => { cat.subcategories.push({ id: uid('sub'), name, mode, taskIds: [] }); }, `Created "${cat.name} / ${name}"`, true);
+            }
+            closeModal(false);
+          }
+        }, isEdit ? 'SAVE' : 'CREATE')
+      ];
+
+      if (isEdit) {
+        footer.push(el('button', {
+          type: 'button',
+          class: 'btn-block danger',
+          onClick: () => {
+            if (type === 'cat') {
+              commitChange(() => {
+                state.categories = state.categories.filter((c) => c.id !== cat.id);
+                if (ui.activeCatId === cat.id) { ui.activeCatId = null; ui.activeSubId = null; }
+              }, `Removed "${cat.name}" (tasks kept safe)`, true);
+            } else if (type === 'sub' && cat) {
+              commitChange(() => {
+                cat.subcategories = cat.subcategories.filter((s) => s.id !== sub.id);
+                if (ui.activeSubId === sub.id) ui.activeSubId = null;
+              }, `Removed "${sub.name}" (tasks kept safe)`, true);
+            }
+            closeModal(false);
+          }
+        }, 'DELETE LIST'));
+      }
+
+      openModal([
+        el('div', { class: 'sheet-head' },
+          el('span', { class: 'sheet-title' },
+            isEdit ? `EDIT ${type === 'sub' ? 'SUBCATEGORY' : 'CATEGORY'}` : `NEW ${type === 'sub' ? 'SUBCATEGORY' : 'CATEGORY'}`
+          ),
+          el('button', { type: 'button', class: 'btn-sm', onClick: () => closeModal(false) }, 'CANCEL')
+        ),
+        el('label', { class: 'form-label' }, 'Name'),
+        nameIn,
+        el('label', { class: 'form-label' }, 'List Behavior'),
+        modeSel,
+        el('div', { class: 'sheet-footer' }, footer)
+      ]);
+      setTimeout(() => nameIn.focus(), 40);
+    }
+
+    function openLinkExistingModal(activeList) {
+      const existingSet = new Set(activeList.container.taskIds);
+      const candidates = Object.values(state.tasksById)
+        .filter((t) => !existingSet.has(t.id))
+        .sort((a, b) => Number(a.completed) - Number(b.completed));
+
+      const filterIn = el('input', { class: 'field', type: 'search', placeholder: 'Filter Master tasks to link...' });
+      const listBox = el('div', { class: 'task-list mt-sm' });
+
+      const draw = () => {
+        const q = filterIn.value.trim().toLowerCase();
+        const matches = candidates.filter((t) => !q || t.text.toLowerCase().includes(q));
+        listBox.replaceChildren();
+        if (!matches.length) {
+          listBox.appendChild(el('div', { class: 'empty-box' }, 'No unlinked tasks match.'));
+          return;
+        }
+        matches.slice(0, 40).forEach((t) => {
+          listBox.appendChild(el('button', {
+            type: 'button',
+            class: 'task-card link-pick-btn',
+            onClick: () => {
+              commitChange(() => {
+                activeList.container.taskIds.unshift(t.id);
+              }, `Linked shortcut into ${activeList.label}`, true);
+              closeModal(false);
+            }
+          },
+            el('span', { class: 'tag master' }, '+ LINK'),
+            el('span', { class: 'task-text' }, t.text)
+          ));
+        });
+      };
+
+      filterIn.addEventListener('input', draw);
+      draw();
+
+      openModal([
+        el('div', { class: 'sheet-head' },
+          el('span', { class: 'sheet-title' }, `LINK SHORTCUT → ${activeList.label}`),
+          el('button', { type: 'button', class: 'btn-sm', onClick: () => closeModal(false) }, 'CLOSE')
+        ),
+        filterIn,
+        listBox
+      ]);
+    }
+
+    /* =========================================================================
+       10. BACKUP, IMPORT & PNG ICON GENERATOR
+    ========================================================================= */
+    async function exportBackupJson() {
+      const stamp = todayIso();
+      const filename = `second-brain-${stamp}.json`;
+      const payload = JSON.stringify({ ...state, exportedAt: nowIso() }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const file = new File([blob], filename, { type: 'application/json' });
+
+      const markBackedUp = () => {
+        state.lastBackupAt = nowIso();
+        state.editsSinceBackup = 0;
+        persist(false);
+      };
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Second Brain Backup',
+            text: `JSON backup (${Object.keys(state.tasksById).length} tasks)`
+          });
+          markBackedUp();
+          showToast('Backup shared (API key excluded)', false);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      markBackedUp();
+      showToast(`Downloaded ${filename} (API key excluded)`, false);
+    }
+
+    function downloadPwaPngIcon(size) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const u = size / 512;
+
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = '#1a2736';
+      ctx.lineWidth = 14 * u;
+      ctx.strokeRect(36 * u, 36 * u, 440 * u, 440 * u);
+
+      ctx.beginPath();
+      ctx.moveTo(256 * u, 96 * u);
+      ctx.lineTo(416 * u, 256 * u);
+      ctx.lineTo(256 * u, 416 * u);
+      ctx.lineTo(96 * u, 256 * u);
+      ctx.closePath();
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 24 * u;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(256 * u, 256 * u, 52 * u, 0, Math.PI * 2);
+      ctx.fillStyle = '#00e676';
+      ctx.fill();
+
+      c.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `icon-${size}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    }
+
+    function mergeStates(incoming) {
+      for (const [id, task] of Object.entries(incoming.tasksById)) {
+        if (!state.tasksById[id] || new Date(task.updatedAt) > new Date(state.tasksById[id].updatedAt)) {
+          state.tasksById[id] = task;
+        }
+      }
+      for (const inCat of incoming.categories) {
+        const existing = state.categories.find((c) => c.id === inCat.id || c.name.toLowerCase() === inCat.name.toLowerCase());
+        if (!existing) {
+          state.categories.push(inCat);
+        } else {
+          existing.taskIds = Array.from(new Set([...existing.taskIds, ...inCat.taskIds]));
+          for (const inSub of inCat.subcategories) {
+            const exSub = existing.subcategories.find((s) => s.id === inSub.id || s.name.toLowerCase() === inSub.name.toLowerCase());
+            if (!exSub) existing.subcategories.push(inSub);
+            else exSub.taskIds = Array.from(new Set([...exSub.taskIds, ...inSub.taskIds]));
+          }
+        }
+      }
+      state = migrateAndSanitize(state);
+      persist(false);
+      showToast('Merged backup (rollback saved)', false);
+    }
+
+    document.getElementById('import-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object' || (!parsed.tasksById && !parsed.categories)) {
+          showToast('Invalid backup JSON structure', false);
+          return;
+        }
+        const incoming = migrateAndSanitize(parsed);
+        const tCount = Object.keys(incoming.tasksById).length;
+        const cCount = incoming.categories.length;
+        const sCount = incoming.categories.reduce((acc, c) => acc + c.subcategories.length, 0);
+
+        openModal([
+          el('div', { class: 'sheet-head' },
+            el('span', { class: 'sheet-title' }, 'VALIDATE JSON IMPORT'),
+            el('button', { type: 'button', class: 'btn-sm', onClick: () => closeModal(false) }, 'CANCEL')
+          ),
+          el('div', { class: 'stat-grid' },
+            el('div', { class: 'stat-box' }, el('div', { class: 'stat-num' }, tCount), el('div', { class: 'stat-lbl' }, 'Tasks')),
+            el('div', { class: 'stat-box' }, el('div', { class: 'stat-num' }, cCount), el('div', { class: 'stat-lbl' }, 'Categories')),
+            el('div', { class: 'stat-box' }, el('div', { class: 'stat-num' }, sCount), el('div', { class: 'stat-lbl' }, 'Subcats'))
+          ),
+          el('p', { class: 'muted-copy' },
+            'A rollback snapshot of your current data will be saved automatically before applying.'
+          ),
+          el('div', { class: 'sheet-footer' },
+            el('button', {
+              type: 'button',
+              class: 'btn-block primary',
+              onClick: () => {
+                localStorage.setItem(CONFIG.ROLLBACK_KEY, JSON.stringify(state));
+                mergeStates(incoming);
+                closeModal(false);
+              }
+            }, 'MERGE'),
+            el('button', {
+              type: 'button',
+              class: 'btn-block danger',
+              onClick: () => {
+                localStorage.setItem(CONFIG.ROLLBACK_KEY, JSON.stringify(state));
+                state = incoming;
+                state.editsSinceBackup = 0;
+                persist(false);
+                showToast('Replaced state (rollback saved)', false);
+                closeModal(false);
+              }
+            }, 'REPLACE ALL')
+          )
+        ]);
+      } catch {
+        showToast('Could not parse JSON file', false);
+      }
+    });
+
+    /* =========================================================================
+       11. VIEWS (MASTER, LISTS, PERSISTENT GEMINI AI, PERSISTENT SEARCH, SYS)
+    ========================================================================= */
+    function renderMasterView() {
+      const allMaster = Object.values(state.tasksById)
+        .filter((t) => t.inMaster)
+        .sort((a, b) => {
+          if (a.completed !== b.completed) return Number(a.completed) - Number(b.completed);
+          if (a.priority !== b.priority) return a.priority === 'high' ? -1 : 1;
+          return new Date(b.createdAt) - new Date(a.createdAt);
+        });
+
+      const filtered = allMaster.filter((t) => {
+        if (ui.masterFilter === 'high') return t.priority === 'high' && !t.completed;
+        if (ui.masterFilter === 'open') return !t.completed;
+        return true;
+      });
+
+      const openTasks = filtered.filter((t) => !t.completed);
+      const doneTasks = filtered.filter((t) => t.completed);
+
+      const chips = el('div', { class: 'chip-row' },
+        ...[
+          ['all', `ALL (${allMaster.length})`],
+          ['open', `OPEN (${allMaster.filter((t) => !t.completed).length})`],
+          ['high', `HIGH (${allMaster.filter((t) => t.priority === 'high' && !t.completed).length})`]
+        ].map(([key, label]) => el('button', {
+          type: 'button',
+          class: `chip${ui.masterFilter === key ? ' active' : ''}`,
+          onClick: () => { ui.masterFilter = key; render(); }
+        }, label))
+      );
+
+      const nodes = [
+        el('div', { class: 'view-header' },
+          el('div', { class: 'view-title-wrap' }, el('h1', { class: 'view-title' }, 'MASTER LIST')),
+          doneTasks.length
+            ? el('button', { type: 'button', class: 'btn-sm red', onClick: () => purgeMasterCompleted(doneTasks) }, 'PURGE DONE')
+            : null
+        ),
+        chips
+      ];
+
+      if (!openTasks.length && !doneTasks.length) {
+        nodes.push(el('div', { class: 'empty-box' }, 'NO ACTIVE MASTER TASKS. CAPTURE BELOW.'));
+      } else {
+        nodes.push(el('div', { class: 'task-list' }, openTasks.map((t) => renderTaskRow(t, { mode: 'master', container: null, label: 'Master' }))));
+        if (doneTasks.length) {
+          nodes.push(el('button', {
+            type: 'button',
+            class: 'drawer-toggle',
+            onClick: () => { ui.showCompleted = !ui.showCompleted; render(); }
+          }, el('span', {}, `COMPLETED (${doneTasks.length})`), el('span', {}, ui.showCompleted ? '▾' : '▸')));
+          if (ui.showCompleted) {
+            nodes.push(el('div', { class: 'task-list' }, doneTasks.map((t) => renderTaskRow(t, { mode: 'master', container: null, label: 'Master' }))));
+          }
+        }
+      }
+      return nodes;
+    }
+
+    function renderListsView() {
+      const unlinkedIds = getUnlinkedTaskIds();
+
+      if (ui.activeCatId === 'unlinked') {
+        const tasks = unlinkedIds.map((id) => state.tasksById[id]).filter(Boolean);
+        return [
+          el('div', { class: 'view-header' },
+            el('div', { class: 'view-title-wrap' },
+              el('button', { type: 'button', class: 'btn-sm', onClick: () => { ui.activeCatId = null; render(); } }, '← BACK'),
+              el('h1', { class: 'view-title' }, 'UNLINKED INBOX')
+            )
+          ),
+          tasks.length
+            ? el('div', { class: 'task-list' }, tasks.map((t) => renderTaskRow(t, { mode: 'unlinked', container: null, label: 'Inbox' })))
+            : el('div', { class: 'empty-box' }, 'ZERO ORPHAN TASKS. ALL ITEMS ARE LINKED.')
+        ];
+      }
+
+      const activeList = getActiveListContainer();
+      if (activeList) {
+        const { cat, container, label } = activeList;
+        const isShop = container.mode === 'shopping';
+        const tasks = container.taskIds.map((id) => state.tasksById[id]).filter(Boolean);
+        const openTasks = tasks.filter((t) => !t.completed);
+        const doneTasks = tasks.filter((t) => t.completed);
+
+        const subChips = el('div', { class: 'chip-row' },
+          el('button', {
+            type: 'button',
+            class: `chip${!ui.activeSubId ? ' active' : ''}${cat.mode === 'shopping' ? ' shop' : ''}`,
+            onClick: () => { ui.activeSubId = null; render(); }
+          }, `${cat.name} (${cat.taskIds.length})`),
+          ...cat.subcategories.map((sub) => el('button', {
+            type: 'button',
+            class: `chip${ui.activeSubId === sub.id ? ' active' : ''}${sub.mode === 'shopping' ? ' shop' : ''}`,
+            onClick: () => { ui.activeSubId = sub.id; render(); }
+          }, `${sub.mode === 'shopping' ? '🛒 ' : ''}${sub.name}`, el('span', { class: 'count' }, sub.taskIds.length))),
+          el('button', { type: 'button', class: 'chip', onClick: () => openListEditorModal({ type: 'sub', cat }) }, '+ SUB')
+        );
+
+        const headerActions = [
+          el('button', { type: 'button', class: 'btn-sm cyan', onClick: () => openLinkExistingModal(activeList) }, '+ LINK'),
+          el('button', {
+            type: 'button',
+            class: 'btn-sm',
+            onClick: () => openListEditorModal(activeList.type === 'sub' ? { type: 'sub', cat, sub: activeList.sub } : { type: 'cat', cat })
+          }, 'EDIT')
+        ];
+
+        const nodes = [
+          el('div', { class: 'view-header' },
+            el('div', { class: 'view-title-wrap' },
+              el('button', { type: 'button', class: 'btn-sm', onClick: () => { ui.activeCatId = null; ui.activeSubId = null; render(); } }, '← LISTS'),
+              el('h1', { class: 'view-title' }, label)
+            ),
+            el('div', { class: 'view-actions' }, headerActions)
+          ),
+          subChips
+        ];
+
+        if (isShop && doneTasks.length) {
+          nodes.push(el('div', { class: 'field-row mb-sm' },
+            el('button', {
+              type: 'button',
+              class: 'btn-sm green flex-1',
+              onClick: () => {
+                commitChange(() => {
+                  doneTasks.forEach((t) => { t.completed = false; t.completedAt = null; t.updatedAt = nowIso(); });
+                }, `Restocked ${doneTasks.length} items`, true);
+              }
+            }, `↺ RESTOCK ALL (${doneTasks.length})`),
+            el('button', {
+              type: 'button',
+              class: 'btn-sm amber flex-1',
+              onClick: () => clearShoppingChecked(container, doneTasks)
+            }, 'CLEAR CHECKED')
+          ));
+        }
+
+        if (!openTasks.length && !doneTasks.length) {
+          nodes.push(el('div', { class: 'empty-box' }, `EMPTY ${isShop ? 'SHOPPING' : 'TASK'} LIST. CAPTURE BELOW OR TAP + LINK.`));
+        } else {
+          nodes.push(el('div', { class: 'task-list' }, openTasks.map((t) => renderTaskRow(t, { mode: 'list', container, label }))));
+          if (doneTasks.length) {
+            if (isShop) {
+              nodes.push(el('div', { class: 'form-label mt-md' }, `IN CART / CHECKED (${doneTasks.length})`));
+              nodes.push(el('div', { class: 'task-list' }, doneTasks.map((t) => renderTaskRow(t, { mode: 'list', container, label }))));
+            } else {
+              nodes.push(el('button', {
+                type: 'button',
+                class: 'drawer-toggle',
+                onClick: () => { ui.showCompleted = !ui.showCompleted; render(); }
+              }, el('span', {}, `COMPLETED (${doneTasks.length})`), el('span', {}, ui.showCompleted ? '▾' : '▸')));
+              if (ui.showCompleted) {
+                nodes.push(el('div', { class: 'task-list' }, doneTasks.map((t) => renderTaskRow(t, { mode: 'list', container, label }))));
+              }
+            }
+          }
+        }
+        return nodes;
+      }
+
+      const nodes = [
+        el('div', { class: 'view-header' },
+          el('h1', { class: 'view-title' }, 'CATEGORIES & LISTS'),
+          el('button', { type: 'button', class: 'btn-sm cyan', onClick: () => openListEditorModal({ type: 'cat' }) }, '+ CATEGORY')
+        )
+      ];
+
+      if (unlinkedIds.length) {
+        nodes.push(el('button', {
+          type: 'button',
+          class: 'panel panel-alert',
+          onClick: () => { ui.activeCatId = 'unlinked'; render(); }
+        },
+          el('div', { class: 'panel-title amber' },
+            el('span', {}, 'UNLINKED INBOX'),
+            el('span', {}, `${unlinkedIds.length} ITEM${unlinkedIds.length === 1 ? '' : 'S'} →`)
+          ),
+          el('div', { class: 'muted-copy' }, 'Tasks not linked to Master or any list.')
+        ));
+      }
+
+      state.categories.forEach((cat) => {
+        const openCount = cat.taskIds.filter((id) => state.tasksById[id] && !state.tasksById[id].completed).length;
+        nodes.push(el('div', { class: 'cat-card' },
+          el('div', { class: 'cat-header' },
+            el('button', {
+              type: 'button',
+              class: 'cat-name-btn',
+              onClick: () => { ui.activeCatId = cat.id; ui.activeSubId = null; render(); }
+            },
+              cat.mode === 'shopping' ? '🛒' : '▸',
+              el('span', {}, cat.name),
+              el('span', { class: 'tag' }, `${openCount} OPEN`)
+            ),
+            el('div', { class: 'view-actions' },
+              el('button', { type: 'button', class: 'btn-sm', onClick: () => openListEditorModal({ type: 'sub', cat }) }, '+ SUB'),
+              el('button', { type: 'button', class: 'btn-sm', onClick: () => openListEditorModal({ type: 'cat', cat }) }, 'EDIT')
+            )
+          ),
+          cat.subcategories.length
+            ? el('div', { class: 'sub-grid' },
+                cat.subcategories.map((sub) => {
+                  const sOpen = sub.taskIds.filter((id) => state.tasksById[id] && !state.tasksById[id].completed).length;
+                  return el('button', {
+                    type: 'button',
+                    class: `sub-pill${sub.mode === 'shopping' ? ' shop' : ''}`,
+                    onClick: () => { ui.activeCatId = cat.id; ui.activeSubId = sub.id; render(); }
+                  },
+                    sub.mode === 'shopping' ? `🛒 ${sub.name}` : sub.name,
+                    el('span', { class: 'tag' }, sOpen)
+                  );
+                })
+              )
+            : null
+        ));
+      });
+
+      return nodes;
+    }
+
+    // PERSISTENT GEMINI AI VIEW (Inputs stay mounted for Android keyboard/voice)
+    function mountAiView() {
+      const modeBar = el('div', { class: 'chip-row', id: 'ai-mode-bar' });
+      const bannerEl = el('div', { id: 'ai-status-banner' });
+
+      const dumpIn = el('textarea', {
+        id: 'ai-dump-input',
+        class: 'field',
+        rows: '4',
+        placeholder: 'Dictate or type anything messy...\ne.g. "Grab oat milk & cat litter, swap cabin filter Saturday, order supplies Monday"',
+        'aria-label': 'Brain dump text for Gemini',
+        value: ui.aiDumpText,
+        onInput: (e) => { ui.aiDumpText = e.target.value; }
+      });
+
+      const dumpPanel = el('div', { id: 'ai-panel-dump' },
+        el('div', { class: 'panel panel-violet' },
+          el('div', { class: 'panel-title violet' },
+            el('span', {}, '✦ BRAIN DUMP → AUTO-TRIAGE'),
+            el('span', {}, 'STAGED PREVIEW')
+          ),
+          dumpIn,
+          el('div', { class: 'field-row mt-sm', id: 'ai-dump-actions' })
+        ),
+        el('div', { id: 'ai-dump-staged' })
+      );
+
+      const planDateIn = el('input', {
+        id: 'ai-plan-date',
+        class: 'field',
+        type: 'date',
+        'aria-label': 'Plan date',
+        value: ui.planDate,
+        onChange: (e) => {
+          ui.planDate = e.target.value || todayIso();
+          if (ui.aiPlan) {
+            ui.aiPlan.planDate = ui.planDate;
+            ui.aiPlan.timeBlocks.forEach((b) => { b.date = ui.planDate; });
+            updateAiDynamicArea();
+          }
+        }
+      });
+
+      const planStartIn = el('input', {
+        id: 'ai-plan-start',
+        class: 'field',
+        type: 'time',
+        'aria-label': 'Start scheduling at',
+        value: ui.planStart,
+        onChange: (e) => { ui.planStart = normalizeTime(e.target.value) || '09:00'; }
+      });
+
+      const triagePanel = el('div', { id: 'ai-panel-triage' },
+        el('div', { class: 'panel panel-violet' },
+          el('div', { class: 'panel-title violet' },
+            el('span', {}, '✦ DAILY BATTLE PLAN'),
+            el('span', {}, getUserTimeZone())
+          ),
+          el('p', { class: 'muted-copy mb-xs' },
+            'Analyzes open tasks to suggest Top 3 priorities, Quick Wins, and Google Calendar time blocks (.ics).'
+          ),
+          el('div', { class: 'field-row mb-sm' },
+            el('div', { class: 'flex-1' }, el('label', { class: 'form-label mt-xs' }, 'Schedule Date'), planDateIn),
+            el('div', { class: 'flex-1' }, el('label', { class: 'form-label mt-xs' }, 'Start Time'), planStartIn)
+          ),
+          el('div', { class: 'field-row', id: 'ai-triage-actions' })
+        ),
+        el('div', { id: 'ai-triage-output' })
+      );
+
+      const askIn = el('input', {
+        id: 'ai-ask-input',
+        class: 'field',
+        type: 'text',
+        placeholder: 'Ask about your lists, shopping, or notes...',
+        'aria-label': 'Ask Gemini about your Second Brain',
+        value: ui.aiAskText,
+        onInput: (e) => { ui.aiAskText = e.target.value; }
+      });
+
+      const askForm = el('form', {
+        class: 'panel panel-violet',
+        onSubmit: (e) => { e.preventDefault(); runAskBrain(); }
+      },
+        el('div', { class: 'panel-title violet' },
+          el('span', {}, '✦ ASK SECOND BRAIN'),
+          el('button', {
+            type: 'button',
+            class: 'btn-sm',
+            onClick: () => { ui.aiChat = []; updateAiDynamicArea(); }
+          }, 'CLEAR')
+        ),
+        askIn,
+        el('div', { class: 'field-row mt-sm', id: 'ai-ask-actions' })
+      );
+
+      const askPanel = el('div', { id: 'ai-panel-ask' },
+        askForm,
+        el('div', { id: 'ai-ask-output' })
+      );
+
+      return el('section', { id: 'ai-view' },
+        el('div', { class: 'view-header' },
+          el('h1', { class: 'view-title' }, 'GEMINI COPILOT'),
+          el('button', {
+            type: 'button',
+            class: 'btn-sm violet',
+            onClick: () => { ui.tab = 'sys'; render(); }
+          }, 'API CONFIG')
+        ),
+        modeBar,
+        bannerEl,
+        dumpPanel,
+        triagePanel,
+        askPanel
+      );
+    }
+
+    function renderTimeBlockCard(blk) {
+      const gcalLink = el('a', {
+        class: 'btn-sm cyan',
+        href: buildGoogleCalendarUrl(blk),
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        title: 'Open this single block directly in Google Calendar'
+      }, '+ GCAL');
+
+      const syncGcalHref = () => {
+        gcalLink.setAttribute('href', buildGoogleCalendarUrl(blk));
+      };
+
+      const startIn = el('input', {
+        class: 'time-input',
+        type: 'time',
+        'aria-label': `Start time for ${blk.title}`,
+        value: blk.start,
+        onChange: (e) => {
+          const v = normalizeTime(e.target.value);
+          if (!v) return;
+          blk.start = v;
+          if (timeToMinutes(blk.end) <= timeToMinutes(blk.start)) {
+            blk.end = addMinutesToTime(blk.start, 30);
+            endIn.value = blk.end;
+          }
+          syncGcalHref();
+        }
+      });
+
+      const endIn = el('input', {
+        class: 'time-input',
+        type: 'time',
+        'aria-label': `End time for ${blk.title}`,
+        value: blk.end,
+        onChange: (e) => {
+          const v = normalizeTime(e.target.value);
+          if (!v) return;
+          blk.end = v;
+          syncGcalHref();
+        }
+      });
+
+      return el('div', { class: `time-block-card${blk.selected ? '' : ' excluded'}` },
+        el('div', { class: 'staged-head' },
+          el('button', {
+            type: 'button',
+            class: `check-btn${blk.selected ? ' done' : ''}`,
+            'aria-label': blk.selected ? 'Exclude from calendar export' : 'Include in calendar export',
+            onClick: () => {
+              blk.selected = !blk.selected;
+              updateAiDynamicArea();
+            }
+          }, blk.selected ? '✓' : ''),
+          el('div', { class: 'flex-1' },
+            el('div', { class: 'task-text' }, blk.title),
+            blk.notes ? el('div', { class: 'muted-copy mt-xs' }, blk.notes) : null
+          )
+        ),
+        el('div', { class: 'time-range-row' },
+          startIn,
+          el('span', { class: 'time-sep' }, '→'),
+          endIn,
+          el('div', { class: 'flex-1' }),
+          gcalLink
+        )
+      );
+    }
+
+    function updateAiDynamicArea() {
+      const root = document.getElementById('ai-view');
+      if (!root) return;
+
+      const modeBar = document.getElementById('ai-mode-bar');
+      modeBar.replaceChildren(
+        ...[
+          ['dump', '✦ BRAIN DUMP'],
+          ['triage', '⚡ DAILY PLAN'],
+          ['ask', '⌕ ASK BRAIN']
+        ].map(([k, lbl]) => el('button', {
+          type: 'button',
+          class: `chip violet${ui.aiMode === k ? ' active' : ''}`,
+          onClick: () => { ui.aiMode = k; ui.aiError = ''; updateAiDynamicArea(); }
+        }, lbl))
+      );
+
+      const banner = document.getElementById('ai-status-banner');
+      const banners = [];
+      if (!navigator.onLine) {
+        banners.push(el('div', { class: 'panel panel-alert' },
+          el('div', { class: 'panel-title amber' }, el('span', {}, 'OFFLINE — GEMINI PAUSED')),
+          el('div', { class: 'muted-copy' }, 'Local capture, lists, and search stay fully functional offline.')
+        ));
+      } else if (!isGeminiConfigured()) {
+        banners.push(el('button', {
+          type: 'button',
+          class: 'panel panel-alert',
+          onClick: () => { ui.tab = 'sys'; render(); }
+        },
+          el('div', { class: 'panel-title amber' },
+            el('span', {}, 'GEMINI KEY NOT SET'),
+            el('span', {}, 'SETUP IN SYS →')
+          ),
+          el('div', { class: 'muted-copy' }, 'Paste a Google AI Studio auth key (or custom proxy URL) in SYS. Stored locally only.')
+        ));
+      }
+      if (ui.aiError) {
+        banners.push(el('div', { class: 'panel panel-alert' },
+          el('div', { class: 'panel-title amber' }, el('span', {}, 'GEMINI ERROR')),
+          el('div', { class: 'muted-copy' }, ui.aiError)
+        ));
+      }
+      banner.replaceChildren(...banners);
+
+      document.getElementById('ai-panel-dump').classList.toggle('hidden', ui.aiMode !== 'dump');
+      document.getElementById('ai-panel-triage').classList.toggle('hidden', ui.aiMode !== 'triage');
+      document.getElementById('ai-panel-ask').classList.toggle('hidden', ui.aiMode !== 'ask');
+
+      const canCall = navigator.onLine && isGeminiConfigured() && !ui.aiBusy;
+
+      const dumpActions = document.getElementById('ai-dump-actions');
+      dumpActions.replaceChildren(
+        el('button', {
+          type: 'button',
+          class: 'btn-block violet',
+          disabled: !canCall,
+          onClick: runBrainDump
+        }, ui.aiBusy ? '✦ PARSING...' : `✦ PARSE WITH ${getEffectiveModel().toUpperCase()}`),
+        ui.aiBusy
+          ? el('button', { type: 'button', class: 'btn-block danger', onClick: cancelActiveGemini }, 'CANCEL')
+          : null
+      );
+
+      const stagedBox = document.getElementById('ai-dump-staged');
+      if (ui.aiStagedItems.length) {
+        const listOptions = getAllListOptions();
+        const selectedCount = ui.aiStagedItems.filter((it) => it.selected).length;
+
+        const cards = ui.aiStagedItems.map((item, idx) => {
+          const sel = el('select', {
+            class: 'staged-select',
+            onChange: (e) => {
+              item.listId = e.target.value;
+              if (item.listId === 'master') item.inMaster = true;
+              updateAiDynamicArea();
+            }
+          }, listOptions.map((o) => el('option', { value: o.id, selected: item.listId === o.id }, o.label)));
+
+          return el('div', { class: 'staged-card' },
+            el('div', { class: 'staged-head' },
+              el('button', {
+                type: 'button',
+                class: `check-btn${item.selected ? ' done' : ''}`,
+                'aria-label': 'Include item',
+                onClick: () => { item.selected = !item.selected; updateAiDynamicArea(); }
+              }, item.selected ? '✓' : ''),
+              el('div', { class: 'flex-1' },
+                el('div', { class: 'task-text' }, item.text),
+                item.notes ? el('div', { class: 'muted-copy mt-xs' }, item.notes) : null
+              )
+            ),
+            el('div', { class: 'staged-controls' },
+              sel,
+              el('button', {
+                type: 'button',
+                class: `btn-sm${item.inMaster ? ' cyan' : ''}`,
+                disabled: item.listId === 'master',
+                onClick: () => { item.inMaster = !item.inMaster; updateAiDynamicArea(); }
+              }, item.inMaster ? '◈ MASTER ON' : '◈ MASTER OFF'),
+              el('button', {
+                type: 'button',
+                class: `btn-sm${item.priority === 'high' ? ' amber' : ''}`,
+                onClick: () => { item.priority = item.priority === 'high' ? 'std' : 'high'; updateAiDynamicArea(); }
+              }, item.priority === 'high' ? '★ HIGH' : '☆ STD'),
+              item.dueDate ? el('span', { class: 'tag due' }, item.dueDate) : null,
+              el('button', {
+                type: 'button',
+                class: 'btn-sm red',
+                onClick: () => { ui.aiStagedItems.splice(idx, 1); updateAiDynamicArea(); }
+              }, '✕')
+            )
+          );
+        });
+
+        stagedBox.replaceChildren(
+          el('div', { class: 'panel' },
+            el('div', { class: 'panel-title' },
+              el('span', {}, `REVIEW EXTRACTED (${selectedCount}/${ui.aiStagedItems.length})`),
+              el('button', {
+                type: 'button',
+                class: 'btn-sm red',
+                onClick: () => { ui.aiStagedItems = []; updateAiDynamicArea(); }
+              }, 'DISCARD')
+            ),
+            ...cards,
+            el('button', {
+              type: 'button',
+              class: 'btn-block primary w-full mt-sm',
+              disabled: selectedCount === 0,
+              onClick: commitStagedAiItems
+            }, `COMMIT ${selectedCount} SELECTED TO SECOND BRAIN`)
+          )
+        );
+      } else {
+        stagedBox.replaceChildren();
+      }
+
+      const triageActions = document.getElementById('ai-triage-actions');
+      triageActions.replaceChildren(
+        el('button', {
+          type: 'button',
+          class: 'btn-block violet',
+          disabled: !canCall,
+          onClick: runDailyTriage
+        }, ui.aiBusy ? '✦ BUILDING PLAN...' : '⚡ GENERATE PLAN + TIME BLOCKS'),
+        ui.aiBusy
+          ? el('button', { type: 'button', class: 'btn-block danger', onClick: cancelActiveGemini }, 'CANCEL')
+          : null
+      );
+
+      const triageOut = document.getElementById('ai-triage-output');
+      if (ui.aiPlan) {
+        const top3Tasks = ui.aiPlan.top3Ids.map((id) => state.tasksById[id]).filter(Boolean);
+        const quickTasks = ui.aiPlan.quickWinIds.map((id) => state.tasksById[id]).filter(Boolean);
+        const blocks = ui.aiPlan.timeBlocks || [];
+        const selectedBlocks = blocks.filter((b) => b.selected);
+
+        const canShareIcs = (() => {
+          try {
+            return Boolean(
+              navigator.canShare &&
+              navigator.canShare({ files: [new File([''], 'test.ics', { type: 'text/calendar' })] })
+            );
+          } catch {
+            return false;
+          }
+        })();
+
+        triageOut.replaceChildren(
+          blocks.length
+            ? el('div', { class: 'panel' },
+                el('div', { class: 'panel-title' },
+                  el('span', {}, `TIME BLOCKS (${selectedBlocks.length}/${blocks.length}) • ${ui.aiPlan.planDate}`),
+                  el('button', {
+                    type: 'button',
+                    class: `btn-sm${ui.planAddReminder ? ' cyan' : ''}`,
+                    onClick: () => { ui.planAddReminder = !ui.planAddReminder; updateAiDynamicArea(); }
+                  }, ui.planAddReminder ? '🔔 10M ALERT ON' : '🔔 ALERT OFF')
+                ),
+                ...blocks.map(renderTimeBlockCard),
+                el('div', { class: 'field-row mt-sm' },
+                  el('button', {
+                    type: 'button',
+                    class: 'btn-block green',
+                    disabled: selectedBlocks.length === 0,
+                    onClick: () => exportPlanToIcs(false)
+                  }, `📅 EXPORT TO GOOGLE CALENDAR (.ICS)`),
+                  canShareIcs
+                    ? el('button', {
+                        type: 'button',
+                        class: 'btn-block',
+                        disabled: selectedBlocks.length === 0,
+                        onClick: () => exportPlanToIcs(true)
+                      }, 'SHARE')
+                    : null
+                ),
+                el('p', { class: 'muted-copy mt-xs' },
+                  'Android tip: Tap the downloaded .ics file to open in Google Calendar, or tap + GCAL on any single block.'
+                )
+              )
+            : null,
+
+          el('div', { class: 'panel' },
+            el('div', { class: 'panel-title' },
+              el('span', {}, 'TACTICAL SUMMARY'),
+              el('span', {}, ui.aiPlan.generatedAt)
+            ),
+            el('p', { class: 'mb-sm' }, ui.aiPlan.summary),
+            top3Tasks.length
+              ? el('div', { class: 'mb-sm' },
+                  el('div', { class: 'form-label' }, 'TOP 3 PRIORITIES'),
+                  el('div', { class: 'task-list' }, top3Tasks.map((t) => renderTaskRow(t, { mode: 'master', container: null, label: 'Plan' }))),
+                  el('button', {
+                    type: 'button',
+                    class: 'btn-sm amber w-full mt-sm',
+                    onClick: () => {
+                      commitChange(() => {
+                        top3Tasks.forEach((t) => {
+                          t.priority = 'high';
+                          t.inMaster = true;
+                          t.updatedAt = nowIso();
+                        });
+                      }, `Boosted ${top3Tasks.length} tasks to HIGH + MASTER`, true);
+                    }
+                  }, '★ BOOST TOP 3 → HIGH + MASTER')
+                )
+              : null,
+            quickTasks.length
+              ? el('div', { class: 'mb-sm' },
+                  el('div', { class: 'form-label' }, 'QUICK WINS'),
+                  el('div', { class: 'task-list' }, quickTasks.map((t) => renderTaskRow(t, { mode: 'master', container: null, label: 'Quick Win' })))
+                )
+              : null,
+            ui.aiPlan.planSteps.length
+              ? el('div', {},
+                  el('div', { class: 'form-label' }, 'RECOMMENDED SEQUENCE'),
+                  el('ol', { class: 'plan-step-list' }, ui.aiPlan.planSteps.map((s) => el('li', {}, s)))
+                )
+              : null
+          )
+        );
+      } else {
+        triageOut.replaceChildren();
+      }
+
+      const askActions = document.getElementById('ai-ask-actions');
+      askActions.replaceChildren(
+        el('button', {
+          type: 'submit',
+          class: 'btn-block violet',
+          disabled: !canCall
+        }, ui.aiBusy ? '✦ QUERYING...' : '✦ ASK GEMINI'),
+        ui.aiBusy
+          ? el('button', { type: 'button', class: 'btn-block danger', onClick: cancelActiveGemini }, 'CANCEL')
+          : null
+      );
+
+      const askOut = document.getElementById('ai-ask-output');
+      if (ui.aiChat.length) {
+        askOut.replaceChildren(
+          ...ui.aiChat.flatMap((turn) => [
+            el('div', { class: 'ai-msg q' },
+              el('div', { class: 'ai-msg-role' }, 'YOU'),
+              el('div', {}, turn.q)
+            ),
+            el('div', { class: 'ai-msg a' },
+              el('div', { class: 'ai-msg-role' }, `✦ ${getEffectiveModel().toUpperCase()}`),
+              el('div', {}, turn.a)
+            )
+          ])
+        );
+      } else {
+        askOut.replaceChildren(el('div', { class: 'empty-box' }, 'SESSION Q&A OVER YOUR LIVE TASKS, SHOPPING LISTS & NOTES.'));
+      }
+    }
+
+    // PERSISTENT SEARCH VIEW (Android keyboard safe)
+    function mountSearchView() {
+      const titleEl = el('h1', { class: 'view-title', id: 'search-title' }, 'GLOBAL SEARCH');
+      const unlinkedBtn = el('button', {
+        type: 'button',
+        id: 'search-unlinked-btn',
+        class: 'btn-sm',
+        onClick: () => {
+          ui.searchOnlyUnlinked = !ui.searchOnlyUnlinked;
+          updateSearchResults();
+        }
+      });
+
+      const searchIn = el('input', {
+        id: 'global-search-input',
+        class: 'field',
+        type: 'search',
+        placeholder: 'Search tasks, notes, #tags, categories...',
+        'aria-label': 'Global search across all tasks',
+        value: ui.searchQuery,
+        onInput: (e) => {
+          ui.searchQuery = e.target.value;
+          updateSearchResults();
+        }
+      });
+
+      return el('section', { id: 'search-view' },
+        el('div', { class: 'view-header' }, titleEl, unlinkedBtn),
+        el('div', { class: 'mb-md' }, searchIn),
+        el('div', { id: 'search-results' })
+      );
+    }
+
+    function updateSearchResults() {
+      const resultsEl = document.getElementById('search-results');
+      const titleEl = document.getElementById('search-title');
+      const unlinkedBtn = document.getElementById('search-unlinked-btn');
+      if (!resultsEl || !titleEl || !unlinkedBtn) return;
+
+      const q = ui.searchQuery.trim().toLowerCase();
+      const unlinkedSet = new Set(getUnlinkedTaskIds());
+      const matches = Object.values(state.tasksById).filter((t) => {
+        if (ui.searchOnlyUnlinked && !unlinkedSet.has(t.id)) return false;
+        if (!q) return true;
+        const locs = getTaskLocations(t.id).map((l) => l.label.toLowerCase()).join(' ');
+        return (
+          t.text.toLowerCase().includes(q) ||
+          t.notes.toLowerCase().includes(q) ||
+          t.tags.some((tg) => tg.toLowerCase().includes(q)) ||
+          locs.includes(q)
+        );
+      }).sort((a, b) => Number(a.completed) - Number(b.completed));
+
+      titleEl.textContent = `GLOBAL SEARCH (${matches.length})`;
+      unlinkedBtn.className = `btn-sm${ui.searchOnlyUnlinked ? ' amber' : ''}`;
+      unlinkedBtn.textContent = ui.searchOnlyUnlinked ? 'UNLINKED ONLY ✓' : 'UNLINKED ONLY';
+
+      if (matches.length) {
+        resultsEl.replaceChildren(
+          el('div', { class: 'task-list' }, matches.map((t) => renderTaskRow(t, { mode: 'search', container: null, label: 'Search' })))
+        );
+      } else {
+        resultsEl.replaceChildren(el('div', { class: 'empty-box' }, 'NO MATCHING RECORDS.'));
+      }
+    }
+
+    function renderSysView() {
+      const totalTasks = Object.keys(state.tasksById).length;
+      const openTasks = Object.values(state.tasksById).filter((t) => !t.completed).length;
+      const subCount = state.categories.reduce((acc, c) => acc + c.subcategories.length, 0);
+      const hasRollback = Boolean(localStorage.getItem(CONFIG.ROLLBACK_KEY));
+
+      const apiKeyIn = el('input', {
+        class: 'field flex-1',
+        type: ui.showApiKey ? 'text' : 'password',
+        placeholder: 'Paste AI Studio auth key (stored locally only)',
+        autocomplete: 'off',
+        spellcheck: 'false',
+        value: geminiCfg.apiKey
+      });
+
+      const modelSel = el('select', { class: 'field' },
+        CONFIG.GEMINI_MODELS.map((m) => el('option', { value: m.id, selected: geminiCfg.model === m.id }, m.label))
+      );
+
+      const customModelIn = el('input', {
+        class: 'field',
+        type: 'text',
+        placeholder: 'Optional custom model ID override',
+        value: geminiCfg.customModel
+      });
+
+      const proxyIn = el('input', {
+        class: 'field',
+        type: 'url',
+        placeholder: 'Optional Cloudflare Worker / proxy URL',
+        value: geminiCfg.proxyUrl
+      });
+
+      const validTargets = new Set(['master']);
+      const targetOptions = [
+        el('option', { value: 'master', selected: ui.nfcTarget === 'master' }, 'Master List (Default)')
+      ];
+      state.categories.forEach((c) => {
+        const catVal = `cat:${c.id}`;
+        validTargets.add(catVal);
+        targetOptions.push(el('option', { value: catVal, selected: ui.nfcTarget === catVal }, `Category: ${c.name}`));
+        c.subcategories.forEach((s) => {
+          const subVal = `sub:${c.id}:${s.id}`;
+          validTargets.add(subVal);
+          targetOptions.push(el('option', { value: subVal, selected: ui.nfcTarget === subVal }, `Subcategory: ${c.name} / ${s.name}`));
+        });
+      });
+      if (!validTargets.has(ui.nfcTarget)) ui.nfcTarget = 'master';
+
+      const baseUrl = `${location.origin}${location.pathname}`;
+      const params = new URLSearchParams();
+      if (ui.nfcTarget !== 'master') params.set('list', ui.nfcTarget);
+      if (ui.nfcQuickAdd) params.set('quickadd', '1');
+      const nfcUrl = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+
+      const lastBkpText = state.lastBackupAt ? new Date(state.lastBackupAt).toLocaleString() : 'Never';
+
+      return [
+        el('div', { class: 'view-header' }, el('h1', { class: 'view-title' }, 'SYSTEM & GEMINI')),
+
+        el('div', { class: 'panel panel-violet' },
+          el('div', { class: 'panel-title violet' },
+            el('span', {}, '✦ GEMINI API CONNECTIVITY'),
+            el('span', {}, isGeminiConfigured() ? 'CONFIGURED' : 'NOT SET')
+          ),
+          el('p', { class: 'muted-copy mb-xs' },
+            'Create an auth key in Google AI Studio (restricted to Gemini API). Saved only on this device and excluded from JSON exports.'
+          ),
+          el('label', { class: 'form-label' }, 'Google AI Studio Auth Key'),
+          el('div', { class: 'field-row' },
+            apiKeyIn,
+            el('button', {
+              type: 'button',
+              class: 'btn-sm',
+              onClick: () => { ui.showApiKey = !ui.showApiKey; render(); }
+            }, ui.showApiKey ? 'HIDE' : 'SHOW')
+          ),
+          el('label', { class: 'form-label' }, 'Model'),
+          modelSel,
+          el('label', { class: 'form-label' }, 'Custom Model Override (Optional)'),
+          customModelIn,
+          el('label', { class: 'form-label' }, 'Custom Proxy URL (Optional — keeps key off browser)'),
+          proxyIn,
+          ui.aiTestStatus ? el('div', { class: 'code-box' }, ui.aiTestStatus) : null,
+          el('div', { class: 'field-row mt-sm' },
+            el('button', {
+              type: 'button',
+              class: 'btn-block violet',
+              onClick: () => {
+                geminiCfg = {
+                  apiKey: apiKeyIn.value.trim(),
+                  model: modelSel.value,
+                  customModel: customModelIn.value.trim(),
+                  proxyUrl: proxyIn.value.trim()
+                };
+                saveGeminiCfg();
+                showToast('Gemini settings saved locally', false);
+              }
+            }, 'SAVE CONFIG'),
+            el('button', {
+              type: 'button',
+              class: 'btn-block',
+              onClick: () => {
+                geminiCfg = {
+                  apiKey: apiKeyIn.value.trim(),
+                  model: modelSel.value,
+                  customModel: customModelIn.value.trim(),
+                  proxyUrl: proxyIn.value.trim()
+                };
+                saveGeminiCfg();
+                testGeminiConnection();
+              }
+            }, 'TEST PING')
+          ),
+          isGeminiConfigured()
+            ? el('button', {
+                type: 'button',
+                class: 'btn-sm red w-full mt-sm',
+                onClick: () => {
+                  geminiCfg.apiKey = '';
+                  geminiCfg.proxyUrl = '';
+                  ui.aiTestStatus = '';
+                  saveGeminiCfg();
+                  showToast('Cleared local Gemini credentials', false);
+                }
+              }, 'CLEAR LOCAL KEY & PROXY')
+            : null
+        ),
+
+        el('div', { class: 'panel' },
+          el('div', { class: 'panel-title' },
+            el('span', {}, 'TELEMETRY DIAGNOSTICS'),
+            el('span', {}, `SCHEMA v${CONFIG.SCHEMA_VERSION}`)
+          ),
+          el('div', { class: 'stat-grid' },
+            el('div', { class: 'stat-box' }, el('div', { class: 'stat-num' }, openTasks), el('div', { class: 'stat-lbl' }, 'Open')),
+            el('div', { class: 'stat-box' }, el('div', { class: 'stat-num' }, totalTasks), el('div', { class: 'stat-lbl' }, 'Total IDs')),
+            el('div', { class: 'stat-box' }, el('div', { class: 'stat-num' }, state.categories.length + subCount), el('div', { class: 'stat-lbl' }, 'Lists'))
+          ),
+          el('div', { class: 'mono-meta-list' },
+            el('div', {}, `OFFLINE CACHE : ${ui.swStatus}`),
+            el('div', {}, `PERSISTENCE   : ${ui.storagePersisted === true ? 'GRANTED' : ui.storagePersisted === false ? 'STANDARD' : 'CHECKING'}`),
+            el('div', {}, `GEMINI MODEL  : ${getEffectiveModel()}`),
+            el('div', {}, `TIME ZONE     : ${getUserTimeZone()}`),
+            el('div', {}, `LAST BACKUP   : ${lastBkpText}`),
+            el('div', {}, `EDITS PENDING : ${state.editsSinceBackup}`)
+          ),
+          ui.swWaiting
+            ? el('button', { type: 'button', class: 'btn-block primary w-full mt-sm', onClick: applySwUpdate }, 'APPLY NEW APP VERSION (RELOAD)')
+            : null
+        ),
+
+        el('div', { class: 'panel' },
+          el('div', { class: 'panel-title' }, el('span', {}, 'JSON BACKUP & PORTABILITY')),
+          el('div', { class: 'field-row mb-sm' },
+            el('button', { type: 'button', class: 'btn-block primary', onClick: exportBackupJson }, 'SHARE / EXPORT JSON'),
+            el('button', { type: 'button', class: 'btn-block', onClick: () => document.getElementById('import-file-input').click() }, 'IMPORT JSON')
+          ),
+          hasRollback
+            ? el('button', {
+                type: 'button',
+                class: 'btn-block warn w-full mt-xs',
+                onClick: () => {
+                  try {
+                    const prev = JSON.parse(localStorage.getItem(CONFIG.ROLLBACK_KEY));
+                    state = migrateAndSanitize(prev);
+                    localStorage.removeItem(CONFIG.ROLLBACK_KEY);
+                    persist(false);
+                    showToast('Rolled back to pre-import snapshot', false);
+                  } catch {
+                    showToast('Rollback data corrupted', false);
+                  }
+                }
+              }, '↺ ROLLBACK LAST IMPORT')
+            : null
+        ),
+
+        el('div', { class: 'panel' },
+          el('div', { class: 'panel-title' }, el('span', {}, 'NFC TAG URL GENERATOR')),
+          el('label', { class: 'form-label mt-0' }, 'Landing List on Tag Tap (Collision-Free ID)'),
+          el('select', { class: 'field', onChange: (e) => { ui.nfcTarget = e.target.value; render(); } }, targetOptions),
+          el('div', { class: 'field-row mt-sm' },
+            el('button', {
+              type: 'button',
+              class: `btn-sm${ui.nfcQuickAdd ? ' cyan' : ''}`,
+              onClick: () => { ui.nfcQuickAdd = !ui.nfcQuickAdd; render(); }
+            }, ui.nfcQuickAdd ? 'AUTO-FOCUS CAPTURE: ON' : 'AUTO-FOCUS CAPTURE: OFF')
+          ),
+          el('div', { class: 'code-box' }, nfcUrl),
+          el('button', {
+            type: 'button',
+            class: 'btn-block w-full',
+            onClick: async () => {
+              try {
+                await navigator.clipboard.writeText(nfcUrl);
+                showToast('Copied NFC URL to clipboard', false);
+              } catch {
+                showToast('Copy failed — long-press URL box', false);
+              }
+            }
+          }, 'COPY NFC URL')
+        ),
+
+        el('div', { class: 'panel' },
+          el('div', { class: 'panel-title' }, el('span', {}, 'PWA INSTALL ICON PACK')),
+          el('p', { class: 'muted-copy mb-sm' },
+            'Download both PNGs and commit them alongside manifest.json so Android Chrome installs a native standalone WebAPK.'
+          ),
+          el('div', { class: 'field-row' },
+            el('button', { type: 'button', class: 'btn-sm cyan flex-1', onClick: () => downloadPwaPngIcon(192) }, 'GET icon-192.png'),
+            el('button', { type: 'button', class: 'btn-sm cyan flex-1', onClick: () => downloadPwaPngIcon(512) }, 'GET icon-512.png')
+          )
+        )
+      ];
+    }
+
+    function renderCaptureMeta() {
+      const strip = document.getElementById('capture-meta');
+      const activeList = getActiveListContainer();
+      const destLabel = activeList ? `→ ${activeList.label}` : '→ MASTER';
+
+      const chips = [el('span', { class: 'cap-chip on' }, destLabel)];
+
+      if (activeList) {
+        chips.push(el('button', {
+          type: 'button',
+          class: `cap-chip${ui.captureLinkMaster ? ' on' : ''}`,
+          onClick: () => { ui.captureLinkMaster = !ui.captureLinkMaster; renderCaptureMeta(); }
+        }, ui.captureLinkMaster ? '◈ +MASTER ON' : '◈ +MASTER OFF'));
+      }
+
+      chips.push(el('button', {
+        type: 'button',
+        class: `cap-chip${ui.captureHighPrio ? ' prio-on' : ''}`,
+        onClick: () => { ui.captureHighPrio = !ui.captureHighPrio; renderCaptureMeta(); }
+      }, ui.captureHighPrio ? '★ HIGH PRIO' : '☆ STD PRIO'));
+
+      strip.replaceChildren(...chips);
+    }
+
+    function renderTopBar() {
+      const openCount = Object.values(state.tasksById).filter((t) => !t.completed).length;
+      document.getElementById('active-counter').textContent = `${openCount} OPEN`;
+
+      const dot = document.getElementById('net-dot');
+      const label = document.getElementById('net-label');
+      const online = navigator.onLine;
+      dot.classList.toggle('offline', !online);
+      label.textContent = online ? 'NET: LIVE' : 'NET: OFFLINE';
+
+      const aiPill = document.getElementById('ai-pill');
+      const ready = online && isGeminiConfigured();
+      aiPill.className = `pill ${ready ? 'violet' : 'warn'}`;
+      aiPill.textContent = !online ? '✦ OFF' : isGeminiConfigured() ? '✦ AI' : '✦ KEY';
+
+      const bkpPill = document.getElementById('backup-pill');
+      const stale = isBackupStale();
+      bkpPill.className = `pill ${stale ? 'warn' : 'ok'}`;
+      bkpPill.textContent = stale ? 'BKP: STALE' : 'BKP: OK';
+
+      const updPill = document.getElementById('update-pill');
+      updPill.hidden = !ui.swWaiting;
+    }
+
+    function render() {
+      renderTopBar();
+      renderCaptureMeta();
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === ui.tab);
+      });
+
+      const main = document.getElementById('app-main');
+      const renderKey = `${ui.tab}:${ui.activeCatId || ''}:${ui.activeSubId || ''}`;
+      const sameView = renderKey === ui.lastRenderKey;
+      const savedScrollY = window.scrollY;
+      ui.lastRenderKey = renderKey;
+
+      if (ui.tab === 'search') {
+        if (!document.getElementById('search-view')) {
+          main.replaceChildren(mountSearchView());
+          window.scrollTo(0, 0);
+        }
+        updateSearchResults();
+        return;
+      }
+
+      if (ui.tab === 'ai') {
+        if (!document.getElementById('ai-view')) {
+          main.replaceChildren(mountAiView());
+          window.scrollTo(0, 0);
+        }
+        updateAiDynamicArea();
+        return;
+      }
+
+      let viewNodes = [];
+      if (ui.tab === 'master') viewNodes = renderMasterView();
+      else if (ui.tab === 'lists') viewNodes = renderListsView();
+      else if (ui.tab === 'sys') viewNodes = renderSysView();
+
+      main.replaceChildren(...viewNodes.filter(Boolean));
+      window.scrollTo(0, sameView ? savedScrollY : 0);
+    }
+
+    /* =========================================================================
+       12. URL DEEP LINKS, EVENTS & PWA BOOT
+    ========================================================================= */
+    function handleUrlParams() {
+      const params = new URLSearchParams(location.search);
+      const listParam = params.get('list')?.trim();
+
+      if (listParam) {
+        const parts = listParam.split(':');
+        if (parts[0] === 'cat' && parts[1] && getCategory(parts[1])) {
+          ui.tab = 'lists';
+          ui.activeCatId = parts[1];
+          ui.activeSubId = null;
+        } else if (parts[0] === 'sub' && parts[1] && parts[2]) {
+          const cat = getCategory(parts[1]);
+          if (cat && getSubcategory(cat, parts[2])) {
+            ui.tab = 'lists';
+            ui.activeCatId = cat.id;
+            ui.activeSubId = parts[2];
+          }
+        }
+      } else {
+        const catParam = params.get('cat')?.trim().toLowerCase();
+        if (catParam) {
+          if (catParam.includes('/')) {
+            const [cName, sName] = catParam.split('/').map((s) => s.trim());
+            const cat = state.categories.find((c) => c.name.toLowerCase() === cName);
+            const sub = cat?.subcategories.find((s) => s.name.toLowerCase() === sName);
+            if (cat && sub) {
+              ui.tab = 'lists';
+              ui.activeCatId = cat.id;
+              ui.activeSubId = sub.id;
+            }
+          } else {
+            const exactCat = state.categories.find((c) => c.name.toLowerCase() === catParam);
+            if (exactCat) {
+              ui.tab = 'lists';
+              ui.activeCatId = exactCat.id;
+              ui.activeSubId = null;
+            } else {
+              for (const cat of state.categories) {
+                const sub = cat.subcategories.find((s) => s.name.toLowerCase() === catParam);
+                if (sub) {
+                  ui.tab = 'lists';
+                  ui.activeCatId = cat.id;
+                  ui.activeSubId = sub.id;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const aiParam = params.get('ai');
+      if (aiParam === 'dump') {
+        ui.tab = 'ai';
+        ui.aiMode = 'dump';
+        setTimeout(() => document.getElementById('ai-dump-input')?.focus(), 120);
+      } else if (aiParam === 'plan') {
+        ui.tab = 'ai';
+        ui.aiMode = 'triage';
+      } else if (params.get('quickadd') === '1') {
+        setTimeout(() => document.getElementById('capture-input')?.focus(), 120);
+      }
+    }
+
+    function applySwUpdate() {
+      if (!ui.swWaiting) return;
+      ui.userRequestedUpdate = true;
+      ui.swWaiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+
+    async function bootPwa() {
+      if (navigator.storage?.persist) {
+        try {
+          ui.storagePersisted = await navigator.storage.persist();
+        } catch {
+          ui.storagePersisted = false;
+        }
+      }
+
+      if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) {
+        ui.swStatus = 'HTTPS REQUIRED';
+        render();
+        return;
+      }
+
+      try {
+        const reg = await navigator.serviceWorker.register('./sw.js');
+
+        const trackWaiting = (worker) => {
+          ui.swWaiting = worker;
+          ui.swStatus = 'UPDATE READY';
+          render();
+        };
+
+        if (reg.waiting) trackWaiting(reg.waiting);
+
+        reg.addEventListener('updatefound', () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          ui.swStatus = 'CACHING UPDATE...';
+          renderTopBar();
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed') {
+              if (navigator.serviceWorker.controller) trackWaiting(installing);
+              else { ui.swStatus = 'OFFLINE READY'; render(); }
+            }
+          });
+        });
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (ui.userRequestedUpdate) location.reload();
+        });
+
+        await navigator.serviceWorker.ready;
+        if (!ui.swWaiting) {
+          ui.swStatus = navigator.serviceWorker.controller
+            ? 'OFFLINE READY'
+            : 'CACHED (RELOAD ONCE TO ACTIVATE)';
+        }
+      } catch {
+        ui.swStatus = 'REGISTER FAILED (CHECK sw.js)';
+      }
+      render();
+    }
+
+    document.getElementById('capture-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('capture-input');
+      if (!input.value.trim()) return;
+      addTask(input.value);
+      input.value = '';
+    });
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ui.tab = btn.dataset.tab;
+        ui.showCompleted = false;
+        render();
+      });
+    });
+
+    document.getElementById('ai-pill').addEventListener('click', () => {
+      ui.tab = isGeminiConfigured() ? 'ai' : 'sys';
+      render();
+    });
+
+    document.getElementById('backup-pill').addEventListener('click', () => {
+      ui.tab = 'sys';
+      render();
+    });
+
+    document.getElementById('update-pill').addEventListener('click', applySwUpdate);
+
+    window.addEventListener('online', () => { renderTopBar(); updateAiDynamicArea(); });
+    window.addEventListener('offline', () => { renderTopBar(); updateAiDynamicArea(); });
+
+    handleUrlParams();
+    render();
+    bootPwa();
+  })();
+  </script>
+</body>
+</html>
